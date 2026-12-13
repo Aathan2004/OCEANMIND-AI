@@ -330,7 +330,19 @@ function EdnaAnalysis() {
                       <p className="text-xs uppercase text-muted-foreground">Closest match</p>
                       <p className="mt-1 font-semibold italic">{r.best_match.species}</p>
                       <p className="text-xs text-muted-foreground">
-                        {r.best_match.accession} · {r.best_match.marker} · source:{" "}
+                        {r.best_match.synthetic ? (
+                          r.best_match.accession
+                        ) : (
+                          <a
+                            className="underline"
+                            href={`https://www.ncbi.nlm.nih.gov/nuccore/${encodeURIComponent(r.best_match.accession)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            GenBank {r.best_match.accession}
+                          </a>
+                        )}{" "}
+                        · {r.best_match.marker} · source:{" "}
                         {r.best_match.synthetic
                           ? "synthetic test set (not a real organism)"
                           : r.best_match.source}
@@ -354,10 +366,19 @@ function EdnaAnalysis() {
                             <tr key={m.accession + m.species} className="border-t border-white/5">
                               <td className="py-1.5 pr-3 italic">
                                 {m.species}
-                                {m.synthetic && (
+                                {m.synthetic ? (
                                   <span className="ml-1 not-italic text-amber-300">
                                     (synthetic)
                                   </span>
+                                ) : (
+                                  <a
+                                    className="ml-1 not-italic text-cyan-300 underline"
+                                    href={`https://www.ncbi.nlm.nih.gov/nuccore/${encodeURIComponent(m.accession)}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    {m.accession}
+                                  </a>
                                 )}
                               </td>
                               <td className="pr-3 tabular-nums">{m.identity_percent}%</td>
