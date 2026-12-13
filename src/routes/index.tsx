@@ -164,9 +164,11 @@ function Landing() {
             <div className="w-full max-w-[40rem]">
               <HomeGlobe onStations={setStations} />
             </div>
-            <p className="absolute bottom-5 left-6 right-6 flex items-center justify-between gap-3 text-xs text-white/80 [text-shadow:0_1px_8px_rgb(0_0_0/0.55)]">
-              <span>NASA Blue Marble · each point is a NOAA buoy or tide station. Drag to turn the globe.</span>
-              <PhotoCredit photo={heroPhoto} />
+            <p className="absolute bottom-5 left-6 right-6 flex items-center justify-between gap-3 text-xs">
+              <span className="glass-panel rounded-full px-3 py-1.5" style={{ color: "var(--hero-ink)" }}>
+                NASA Blue Marble. Each point is a NOAA buoy or tide station; drag to turn the globe.
+              </span>
+              <PhotoCredit photo={heroPhoto} className="[text-shadow:0_1px_6px_rgb(0_0_0/0.6)]" />
             </p>
           </div>
         </motion.div>

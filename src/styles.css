@@ -423,7 +423,7 @@
 /* Deep Navy: a measured, instrument-like interface — opaque panels, tight radii, a faint grid */
 body {
   background-image: var(--page-texture), var(--gradient-abyss);
-  background-size: 48px 48px, 48px 48px, auto;
+  background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
 }
 .theme-navy .glass-panel,
 .theme-navy .glass {
