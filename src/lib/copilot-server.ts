@@ -443,7 +443,33 @@ export const copilotServerFn = createServerFn({ method: "POST" })
     const steps: CopilotStep[] = [];
     if (rateLimited()) return { success: false, error: "Too many requests — please wait a minute.", steps };
     const apiKey = getServerOpenRouterKey(data.clientKey);
-    if (!apiKey) return { success: false, error: "NO_KEY", steps };
+    if (!apiKey) {
+      // No AI key: still answer data questions by running the data tools directly.
+      const q = ([...data.messages].reverse().find((m) => m.role === "user")?.content ?? "").toLowerCase();
+      const places = OCEAN_LOCATIONS.filter((l) => q.includes(l.name.toLowerCase())).slice(0, 3);
+      if (!places.length) return { success: false, error: "NO_KEY", steps };
+      const ctx: Ctx = { sources: [], actions: [], cards: [] };
+      for (const p of places) {
+        const out = await oceanConditions(ctx, { location: p.name });
+        steps.push({ tool: "get_ocean_conditions", args: { location: p.name }, ok: !out.startsWith("ERROR"), summary: summarise("get_ocean_conditions", { location: p.name }, out) });
+        ctx.actions.push({ label: `Open ${p.name} in 3D Earth`, lat: p.lat, lon: p.lon, alt: p.altitude });
+      }
+      const labels = ["Sea surface temperature", "Wave height", "Swell height", "Ocean current speed", "Air temperature", "Wind speed"];
+      const header = `| Parameter | ${ctx.cards.map((c) => c.title.replace("Marine conditions — ", "")).join(" | ")} |\n|---|${ctx.cards.map(() => "---").join("|")}|`;
+      const rows = labels
+        .map((lab) => `| ${lab} | ${ctx.cards.map((c) => c.rows.find((r) => r.label === lab)?.value ?? "n/a").join(" | ")} |`)
+        .join("\n");
+      return {
+        success: true,
+        model: "none (data tools only — no AI key configured)",
+        content: `**Live model data [S1]** (Open-Meteo analysis for the current hour — not in-situ measurements):\n\n${header}\n${rows}\n\n_No AI key is configured, so this shows the retrieved data without an AI explanation._`,
+        steps,
+        sources: ctx.sources,
+        actions: ctx.actions,
+        cards: ctx.cards,
+        followUps: followUpsFor(q, ctx),
+      };
+    }
 
     const registry = modelRegistry();
     const models = data.model && registry.includes(data.model) ? [data.model, ...registry.filter((m) => m !== data.model)] : registry;
