@@ -84,8 +84,54 @@ function formatInlineMarkdown(text: string) {
   });
 }
 
+function renderTable(rows: string[], key: number) {
+  const parsed = rows
+    .map((r) => r.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim()))
+    .filter((cells) => !cells.every((c) => /^:?-{2,}:?$/.test(c)));
+  if (!parsed.length) return null;
+  const [head, ...body] = parsed;
+  return (
+    <div key={key} className="my-2 overflow-x-auto rounded-xl border border-border/60">
+      <table className="w-full text-left text-xs sm:text-sm">
+        <thead className="bg-secondary/40">
+          <tr>
+            {head!.map((c, j) => (
+              <th key={j} className="px-3 py-2 font-semibold">
+                {formatInlineMarkdown(c)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {body.map((cells, r) => (
+            <tr key={r} className="border-t border-border/40">
+              {cells.map((c, j) => (
+                <td key={j} className={`px-3 py-1.5 ${j === 0 ? "text-foreground" : "tabular-nums text-muted-foreground"}`}>
+                  {formatInlineMarkdown(c)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function renderContent(text: string) {
-  return text.split("\n").map((line, i) => {
+  // Group consecutive Markdown table lines into one real <table>.
+  const lines = text.split("\n");
+  const out: Array<string | { table: string[] }> = [];
+  for (const line of lines) {
+    if (line.trim().startsWith("|")) {
+      const last = out[out.length - 1];
+      if (last && typeof last !== "string") last.table.push(line);
+      else out.push({ table: [line] });
+    } else out.push(line);
+  }
+  return out.map((item, i) => {
+    if (typeof item !== "string") return renderTable(item.table, i);
+    const line = item;
     const trimmed = line.trim();
 
     if (trimmed.startsWith("### ")) {
@@ -109,27 +155,6 @@ function renderContent(text: string) {
         <h2 key={i} className="mt-4 mb-2 text-lg font-extrabold text-foreground">
           {formatInlineMarkdown(trimmed.replace(/^#\s+/, ""))}
         </h2>
-      );
-    }
-
-    if (trimmed.startsWith("|")) {
-      const cells = trimmed.split("|").filter((c) => c.trim());
-      const divider = cells.every((c) => /^[-\s:]+$/.test(c));
-      if (divider) return null;
-      return (
-        <div
-          key={i}
-          className="grid grid-cols-2 gap-2 border-b border-border/60 py-1.5 text-xs sm:text-sm"
-        >
-          {cells.map((c, j) => (
-            <span
-              key={j}
-              className={j === 0 ? "font-semibold text-foreground" : "text-muted-foreground"}
-            >
-              {formatInlineMarkdown(c.trim())}
-            </span>
-          ))}
-        </div>
       );
     }
 
