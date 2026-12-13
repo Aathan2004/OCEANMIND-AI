@@ -228,9 +228,14 @@ function MarineAI() {
     },
   });
 
-  // Auto-scroll to bottom
+  // Auto-scroll to the newest message, but not on first load (the page should open at the top)
+  const firstScroll = useRef(true);
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (firstScroll.current) {
+      firstScroll.current = false;
+      return;
+    }
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, typing]);
 
   // Persist sessions list whenever current session changes

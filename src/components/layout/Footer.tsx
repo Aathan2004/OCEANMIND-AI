@@ -1,11 +1,45 @@
 import { Link } from "@tanstack/react-router";
-import { Github, Waves } from "lucide-react";
+import { Waves } from "lucide-react";
 
-const groups = [
-  { title: "Platform", items: ["Fish Identification", "Ocean Dashboard", "Marine AI", "Research"] },
-  { title: "Company", items: ["About", "Contact", "Careers", "Press"] },
-  { title: "Resources", items: ["Documentation", "API", "Changelog", "Status"] },
-  { title: "Legal", items: ["Privacy", "Terms", "Licenses", "Security"] },
+const groups: Array<{ title: string; items: Array<{ label: string; to?: string; href?: string }> }> = [
+  {
+    title: "Analyse",
+    items: [
+      { label: "Fish identification", to: "/fish-identification" },
+      { label: "eDNA analysis", to: "/edna-analysis" },
+      { label: "Marine AI", to: "/marine-ai" },
+      { label: "Species compare", to: "/species-compare" },
+    ],
+  },
+  {
+    title: "Ocean",
+    items: [
+      { label: "Ocean intelligence", to: "/ocean-dashboard" },
+      { label: "3D Earth", to: "/earth-explorer" },
+      { label: "Sightings", to: "/sightings-map" },
+    ],
+  },
+  {
+    title: "Research",
+    items: [
+      { label: "Occurrence trends", to: "/population-trends" },
+      { label: "Research library", to: "/research" },
+      { label: "Analytics", to: "/analytics" },
+      { label: "About the project", to: "/about" },
+    ],
+  },
+  {
+    title: "Data sources",
+    items: [
+      { label: "NOAA NDBC", href: "https://www.ndbc.noaa.gov/" },
+      { label: "NOAA CO-OPS", href: "https://tidesandcurrents.noaa.gov/" },
+      { label: "Open-Meteo", href: "https://open-meteo.com/" },
+      { label: "NASA GIBS", href: "https://nasa-gibs.github.io/gibs-api-docs/" },
+      { label: "GBIF", href: "https://www.gbif.org/" },
+      { label: "OpenAlex", href: "https://openalex.org/" },
+      { label: "NCBI GenBank", href: "https://www.ncbi.nlm.nih.gov/genbank/" },
+    ],
+  },
 ];
 
 export function Footer() {
@@ -17,18 +51,11 @@ export function Footer() {
             <span className="grid size-9 place-items-center rounded-xl bg-[image:var(--gradient-ocean)] text-primary-foreground">
               <Waves className="size-5" />
             </span>
-            <span className="font-display text-lg font-bold">AquaIntel AI</span>
+            <span className="font-display text-xl">AquaIntel</span>
           </Link>
           <p className="mt-4 text-sm text-muted-foreground">
-            Ocean intelligence for researchers, fishers and students — species recognition, live
-            marine conditions and an AI research assistant in one platform.
+            A multimodal AI framework for oceanographic and fishery molecular analysis. Project Work Phase II.
           </p>
-          <a
-            href="https://github.com"
-            className="mt-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <Github className="size-4" /> GitHub
-          </a>
         </div>
 
         {groups.map((g) => (
@@ -36,8 +63,16 @@ export function Footer() {
             <h4 className="text-sm font-semibold">{g.title}</h4>
             <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
               {g.items.map((i) => (
-                <li key={i} className="cursor-pointer transition-colors hover:text-foreground">
-                  {i}
+                <li key={i.label}>
+                  {i.to ? (
+                    <Link to={i.to as never} className="transition-colors hover:text-foreground">
+                      {i.label}
+                    </Link>
+                  ) : (
+                    <a href={i.href} target="_blank" rel="noreferrer" className="transition-colors hover:text-foreground">
+                      {i.label}
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>
@@ -45,7 +80,7 @@ export function Footer() {
         ))}
       </div>
       <p className="mx-auto mt-10 max-w-7xl px-4 text-xs text-muted-foreground">
-        © {new Date().getFullYear()} AquaIntel AI. Demo data for illustration purposes.
+        © {new Date().getFullYear()} AquaIntel. Ocean photographs from Unsplash, used under the Unsplash License.
       </p>
     </footer>
   );

@@ -56,6 +56,7 @@ export function HomeGlobe({ onStations }: { onStations?: (n: number | null) => v
           scene.moon.show = false;
           scene.globe.baseColor = Cesium.Color.fromCssColorString("#0b2540");
           scene.globe.showGroundAtmosphere = true;
+          scene.skyAtmosphere.show = false;
           scene.screenSpaceCameraController.enableZoom = false;
           scene.screenSpaceCameraController.enableTilt = false;
           (viewer as any).cesiumWidget.creditContainer.style.display = "none";
@@ -79,7 +80,7 @@ export function HomeGlobe({ onStations }: { onStations?: (n: number | null) => v
               });
             }
           }
-          viewer.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(78, 8, 21_000_000) });
+          viewer.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(78, 8, 12_800_000) });
           if (!reduce) {
             let last = Date.now();
             let lastInput = 0;
@@ -120,6 +121,7 @@ export function HomeGlobe({ onStations }: { onStations?: (n: number | null) => v
 
   return (
     <div className="relative aspect-square w-full">
+      <div className="pointer-events-none absolute inset-[9%] rounded-full shadow-[0_0_90px_10px_oklch(0.75_0.12_220/0.28)]" />
       <div ref={host} className="home-globe absolute inset-0 [&_.cesium-viewer]:bg-transparent [&_canvas]:outline-none" />
       {state !== "ready" && (
         <div className="absolute inset-[12%] grid place-items-center rounded-full border border-white/10 bg-[radial-gradient(circle_at_35%_30%,oklch(0.45_0.1_230/0.55),oklch(0.16_0.05_250/0.2)_70%)]">
