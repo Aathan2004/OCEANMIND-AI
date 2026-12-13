@@ -1,0 +1,40 @@
+name: Deploy ML service to Hugging Face Spaces
+
+on:
+  push:
+    branches: [phase2-model-upgrade, main]
+    paths: ["ml-py/**", ".github/workflows/deploy-ml-hf.yml"]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Upload ml-py/ to the Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_SPACE" ]; then
+            echo "Set the HF_TOKEN secret and HF_SPACE variable (e.g. yourname/aquaintel-ml) in GitHub repo settings."; exit 1
+          fi
+          pip install -q "huggingface_hub>=0.25"
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          space = os.environ["HF_SPACE"]
+          api.create_repo(space, repo_type="space", space_sdk="docker", exist_ok=True)
+          api.upload_folder(
+              repo_id=space, repo_type="space", folder_path="ml-py",
+              ignore_patterns=["venv/**", ".venv/**", "**/__pycache__/**", "*.pyc"],
+              commit_message="Deploy from GitHub",
+          )
+          print(f"Uploaded. Space: https://huggingface.co/spaces/{space}")
+          PY
