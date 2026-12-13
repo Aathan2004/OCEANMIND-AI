@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Bot,
   Copy,
@@ -24,6 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { suggestedPrompts } from "@/lib/ocean-data";
 import { getOpenRouterApiKey, getOpenRouterModel } from "@/lib/openrouter-api";
 import { marineChatServerFn } from "@/lib/marine-ai-server";
+import { copilotServerFn } from "@/lib/copilot-server";
 import {
   createNewSession,
   getChatSessions,
@@ -39,6 +40,9 @@ import { useSpeechRecognition } from "@/hooks/use-speech-recognition";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/marine-ai")({
+  validateSearch: (s: Record<string, unknown>): { q?: string | undefined } => ({
+    q: typeof s["q"] === "string" ? s["q"].slice(0, 300) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Marine AI Research Assistant — AquaIntel AI" },
@@ -59,15 +63,10 @@ export const Route = createFileRoute("/marine-ai")({
 
 const seedMessages: ChatMessage[] = [
   {
-    role: "user",
-    content: "How do ocean currents affect tuna migration?",
-    timestamp: Date.now() - 80000,
-  },
-  {
     role: "assistant",
     content:
-      "Tuna track thermal fronts rather than fixed routes. Western boundary currents such as the Kuroshio and Gulf Stream concentrate prey along sharp temperature gradients, so schools follow the 22–28 °C envelope as it shifts seasonally.\n\n| Driver | Effect on migration |\n| --- | --- |\n| Thermal fronts | Aggregation of prey and schooling |\n| Eddy fields | Localised feeding hotspots |\n| ENSO phase | Longitudinal displacement of stocks |\n\nReferences: Nakamura et al. 2026; Duarte & Mehta 2025.",
-    timestamp: Date.now() - 79000,
+      "Hi, I'm the **AquaIntel Research Copilot**. I can fetch live marine model data (Open-Meteo), NOAA station observations, GBIF species records, your identification history and the model's measured accuracy, and open places in the 3D Earth Explorer. Every number I give comes from a tool, with its source.\n\nTry: *What are the current ocean conditions near Chennai?* or *Compare Chennai and Kanyakumari.*",
+    timestamp: Date.now(),
   },
 ];
 
@@ -177,6 +176,15 @@ function MarineAI() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const messages = currentSession.messages;
+  const { q: initialQ } = Route.useSearch();
+  const askedRef = useRef(false);
+  useEffect(() => {
+    if (initialQ && !askedRef.current) {
+      askedRef.current = true;
+      void send(initialQ);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQ]);
 
   // Speech recognition
   const {
@@ -250,24 +258,42 @@ function MarineAI() {
     setTyping(true);
 
     try {
-      const res = await marineChatServerFn({
-        data: {
-          messages: updatedMsgs
-            .filter((m) => !m.error)
-            .map((m) => ({ role: m.role, content: m.content })),
-          model: getOpenRouterModel(),
-          clientKey: getOpenRouterApiKey(),
-        },
+      const history = updatedMsgs
+        .filter((m) => !m.error)
+        .map((m) => ({ role: m.role, content: m.content }));
+      const cop = await copilotServerFn({
+        data: { messages: history, clientKey: getOpenRouterApiKey() },
       });
-      if (!res.success) throw new Error(res.error);
-
-      const assistantMsg: ChatMessage = {
-        role: "assistant",
-        content: res.content,
-        timestamp: Date.now(),
-        sources: res.sources,
-        mode: res.mode,
-      };
+      let assistantMsg: ChatMessage;
+      if (cop.success) {
+        assistantMsg = {
+          role: "assistant",
+          content: cop.content,
+          timestamp: Date.now(),
+          mode: "copilot",
+          model: cop.model,
+          steps: cop.steps.map((x) => ({ tool: x.tool, ok: x.ok, summary: x.summary })),
+          cards: cop.cards,
+          actions: cop.actions,
+          followUps: cop.followUps,
+          sources: cop.sources.map((x) => ({ ref: x.ref, title: x.title, source: x.note, snippet: x.url ?? "" })),
+        };
+      } else if (cop.error === "NO_KEY") {
+        // No AI key: fall back to the Phase II retrieval-only answer.
+        const res = await marineChatServerFn({
+          data: { messages: history, model: getOpenRouterModel(), clientKey: getOpenRouterApiKey() },
+        });
+        if (!res.success) throw new Error(res.error);
+        assistantMsg = {
+          role: "assistant",
+          content: res.content,
+          timestamp: Date.now(),
+          sources: res.sources,
+          mode: res.mode,
+        };
+      } else {
+        throw new Error(cop.error);
+      }
       const finalMsgs = [...updatedMsgs, assistantMsg];
       const finalSession = updateSessionMessages(updatedSession, finalMsgs);
       setCurrentSession(finalSession);
@@ -448,13 +474,79 @@ function MarineAI() {
                   }`}
                 >
                   <div className="space-y-1">{renderContent(m.content)}</div>
+                  {m.steps && m.steps.length > 0 && (
+                    <details className="mt-3 rounded-xl border border-border/60 bg-background/30 p-3 text-xs" open>
+                      <summary className="cursor-pointer font-semibold text-ocean-cyan">
+                        Research steps ({m.steps.length}){m.model ? ` · ${m.model}` : ""}
+                      </summary>
+                      <ol className="mt-2 list-decimal space-y-1 pl-4">
+                        {m.steps.map((st, k) => (
+                          <li key={k} className={st.ok ? "" : "text-amber-400"}>
+                            {st.summary}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  )}
+                  {m.cards && m.cards.length > 0 && (
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {m.cards.map((c, k) => (
+                        <div key={k} className="rounded-xl border border-border/60 bg-background/40 p-3 text-xs">
+                          <div className="font-semibold">{c.title}</div>
+                          <div className="mb-1 text-[10px] text-amber-300">
+                            {c.status}
+                            {c.time ? ` · ${new Date(c.time).toUTCString()}` : ""}
+                          </div>
+                          <table className="w-full">
+                            <tbody>
+                              {c.rows.map((r) => (
+                                <tr key={r.label} className="border-b border-border/30">
+                                  <td className="py-0.5 text-muted-foreground">{r.label}</td>
+                                  <td className="py-0.5 text-right">{r.value}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {m.actions && m.actions.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {m.actions.map((a, k) => (
+                        <Button key={k} asChild size="sm" variant="secondary">
+                          <Link
+                            to="/earth-explorer"
+                            search={{ lat: a.lat, lon: a.lon, alt: a.alt, ...(a.mode ? { mode: a.mode } : {}) } as never}
+                          >
+                            🌍 {a.label}
+                          </Link>
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                  {m.followUps && m.followUps.length > 0 && i === messages.length - 1 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {m.followUps.map((f) => (
+                        <button
+                          key={f}
+                          onClick={() => send(f)}
+                          className="rounded-full border border-border/60 px-3 py-1 text-[11px] hover:bg-secondary/50"
+                        >
+                          {f}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {m.sources && m.sources.length > 0 && (
                     <details className="mt-3 rounded-xl border border-border/60 bg-background/30 p-3 text-xs">
                       <summary className="cursor-pointer font-semibold text-ocean-cyan">
                         Sources used ({m.sources.length})
                         {m.mode === "retrieval-only"
                           ? " · retrieval only, no AI key"
-                          : " · retrieved from AquaIntel data"}
+                          : m.mode === "copilot"
+                            ? " · from tools"
+                            : " · retrieved from AquaIntel data"}
                       </summary>
                       <ul className="mt-2 space-y-2">
                         {m.sources.map((s) => (
@@ -469,7 +561,7 @@ function MarineAI() {
                       </ul>
                     </details>
                   )}
-                  {m.sources && m.sources.length === 0 && !m.error && (
+                  {m.sources && m.sources.length === 0 && !m.error && m.mode !== "copilot" && (
                     <p className="mt-2 text-[11px] text-muted-foreground">
                       No matching AquaIntel records — answer is from the model's general knowledge.
                     </p>

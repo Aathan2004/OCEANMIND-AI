@@ -9,7 +9,13 @@ export interface ChatMessage {
   timestamp?: number;
   /** Phase II: retrieved knowledge-base sources used for this answer */
   sources?: Array<{ ref: string; title: string; source: string; snippet: string }>;
-  mode?: "llm" | "retrieval-only";
+  mode?: "llm" | "retrieval-only" | "copilot";
+  /** AquaIntel 3.0 Copilot extras */
+  steps?: Array<{ tool: string; ok: boolean; summary: string }>;
+  cards?: Array<{ title: string; status: string; time: string | null; rows: Array<{ label: string; value: string }> }>;
+  actions?: Array<{ label: string; lat: number; lon: number; alt: number; mode?: string }>;
+  followUps?: string[];
+  model?: string;
 }
 
 export interface ChatSession {
