@@ -108,6 +108,7 @@ function EarthExplorer() {
   const CRef = useRef<any>(null);
   const arrowsRef = useRef<any[]>([]);
   const rotateRef = useRef(true);
+  const atmoRef = useRef(true);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [mode, setMode] = useState<EarthMode>(
@@ -208,6 +209,10 @@ function EarthExplorer() {
           );
         }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
         const tick = () => {
+          // The night-side ground-atmosphere tint makes close-up views look murky:
+          // keep atmosphere for global views only.
+          const h = viewer.camera.positionCartographic.height;
+          scene.globe.showGroundAtmosphere = atmoRef.current && h > 1_500_000;
           if (!rotateRef.current || Date.now() - lastInput < 4000) return;
           if (viewer.camera.positionCartographic.height < 2_000_000) return;
           viewer.camera.rotate(Cesium.Cartesian3.UNIT_Z, -0.0006);
@@ -348,6 +353,9 @@ function EarthExplorer() {
     const v = viewerRef.current;
     if (!v) return;
     v.scene.globe.enableLighting = lighting;
+    // Fade day/night shading out when zoomed in so local detail stays readable.
+    v.scene.globe.lightingFadeOutDistance = 1_500_000;
+    v.scene.globe.lightingFadeInDistance = 4_000_000;
   }, [lighting, ready]);
 
   // Performance presets
@@ -359,7 +367,7 @@ function EarthExplorer() {
     v.resolutionScale = perf === "low" ? 0.6 : perf === "medium" ? 1 : Math.min(window.devicePixelRatio, 2);
     s.postProcessStages.fxaa.enabled = perf !== "low";
     s.fog.enabled = perf !== "low";
-    s.globe.showGroundAtmosphere = perf !== "low";
+    atmoRef.current = perf !== "low";
   }, [perf, ready]);
 
   // Default perf from device
