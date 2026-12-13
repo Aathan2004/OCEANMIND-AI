@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { OceanLeafletMap } from "@/components/ocean/OceanLeafletMap";
+import { WorldOceanPanel } from "@/components/ocean/WorldOceanPanel";
 import {
   fetchNoaaOceanConditions,
   NOAA_STATIONS,
@@ -102,9 +103,7 @@ function OceanDashboard() {
         <div className="min-w-0">
           <h1 className="truncate text-3xl font-bold sm:text-4xl">Ocean Conditions</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Station {activeStation.name} ({activeStation.id}) · {activeStation.region} (
-            {activeStation.oceanBasin}) · updated{" "}
-            {noaaData?.timestamp ? new Date(noaaData.timestamp).toLocaleTimeString() : "2 min ago"}
+            Worldwide model data and NOAA buoys below; detailed US tide-station observations further down.
           </p>
         </div>
 
@@ -127,6 +126,14 @@ function OceanDashboard() {
           </div>
         </div>
       </div>
+
+      <WorldOceanPanel />
+
+      <h2 className="mt-10 text-xl font-semibold">NOAA CO-OPS US stations — in-situ observations</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Station {activeStation.name} ({activeStation.id}) · {activeStation.region} ({activeStation.oceanBasin}) · updated{" "}
+        {noaaData?.timestamp ? new Date(noaaData.timestamp).toLocaleTimeString() : "loading…"}
+      </p>
 
       {/* Global Ocean Regions Search & Filter Bar */}
       <div className="glass mt-6 rounded-2xl p-5 space-y-4">

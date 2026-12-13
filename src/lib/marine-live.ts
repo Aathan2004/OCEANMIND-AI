@@ -199,3 +199,38 @@ export function conditionsToText(c: MarineConditions): string {
     .filter(Boolean)
     .join("\n");
 }
+
+export interface MarineForecastPoint {
+  time: string;
+  waveHeight: number | null;
+  swellHeight: number | null;
+  sst: number | null;
+  currentSpeed: number | null;
+  windSpeed: number | null;
+  airTemp: number | null;
+}
+
+/** Hourly MODEL forecast (Open-Meteo Marine + Forecast) for 1–7 days from now (UTC). */
+export async function fetchMarineForecast(lat: number, lon: number, days = 7): Promise<{ points: MarineForecastPoint[]; errors: string[] }> {
+  const d = Math.max(1, Math.min(7, Math.round(days)));
+  const errors: string[] = [];
+  const mq = `${MARINE_URL}?latitude=${lat}&longitude=${lon}&hourly=wave_height,swell_wave_height,sea_surface_temperature,ocean_current_velocity&forecast_days=${d}&timezone=GMT&cell_selection=sea`;
+  const wq = `${WEATHER_URL}?latitude=${lat}&longitude=${lon}&hourly=wind_speed_10m,temperature_2m&forecast_days=${d}&timezone=GMT`;
+  const [m, w] = await Promise.all([
+    fetch(mq, { signal: AbortSignal.timeout(12000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetch(wq, { signal: AbortSignal.timeout(12000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  ]);
+  if (!m) errors.push("Open-Meteo Marine forecast unavailable.");
+  if (!w) errors.push("Open-Meteo weather forecast unavailable.");
+  const times: string[] = m?.hourly?.time ?? w?.hourly?.time ?? [];
+  const points = times.map((t, i) => ({
+    time: `${t}Z`,
+    waveHeight: num(m?.hourly?.wave_height?.[i]),
+    swellHeight: num(m?.hourly?.swell_wave_height?.[i]),
+    sst: num(m?.hourly?.sea_surface_temperature?.[i]),
+    currentSpeed: num(m?.hourly?.ocean_current_velocity?.[i]),
+    windSpeed: num(w?.hourly?.wind_speed_10m?.[i]),
+    airTemp: num(w?.hourly?.temperature_2m?.[i]),
+  }));
+  return { points, errors };
+}

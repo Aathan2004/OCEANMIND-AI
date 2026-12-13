@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 
-import { fetchMarineConditions, type MarineConditions } from "@/lib/marine-live";
+import { fetchMarineConditions, fetchMarineForecast, type MarineConditions } from "@/lib/marine-live";
 
 /** Small in-memory cache (per Worker isolate) so repeated clicks don't hammer the free API. */
 const CACHE = new Map<string, { at: number; data: MarineConditions }>();
@@ -34,3 +34,14 @@ export const marineConditionsServerFn = createServerFn({ method: "GET" })
     return { lat, lon, name: typeof input.name === "string" ? input.name.slice(0, 80) : undefined };
   })
   .handler(async ({ data }) => getMarineConditionsCached(data.lat, data.lon, data.name));
+
+export const marineForecastServerFn = createServerFn({ method: "GET" })
+  .validator((input: { lat: number; lon: number; days?: number }) => {
+    const lat = Number(input?.lat);
+    const lon = Number(input?.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      throw new Error("Invalid coordinates");
+    }
+    return { lat, lon, days: Number(input?.days) || 7 };
+  })
+  .handler(async ({ data }) => fetchMarineForecast(data.lat, data.lon, data.days));

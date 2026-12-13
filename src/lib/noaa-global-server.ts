@@ -111,3 +111,52 @@ export const globalStationsServerFn = createServerFn({ method: "GET" }).handler(
 export const ndbcObservationServerFn = createServerFn({ method: "GET" })
   .validator((input: { id: string }) => ({ id: String(input?.id ?? "").slice(0, 10) }))
   .handler(async ({ data }) => fetchNdbcObservation(data.id));
+
+export interface NdbcHistoryPoint {
+  time: string;
+  waterTemp: number | null;
+  airTemp: number | null;
+  windSpeed: number | null;
+  waveHeight: number | null;
+  pressure: number | null;
+}
+
+/** Up to ~5 days of hourly in-situ NDBC observations (from the station's realtime file). */
+export async function fetchNdbcHistory(idRaw: string, hours = 120): Promise<{ id: string; points: NdbcHistoryPoint[]; error?: string }> {
+  const id = idRaw.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  try {
+    const r = await fetch(`https://www.ndbc.noaa.gov/data/realtime2/${id}.txt`, { signal: AbortSignal.timeout(12000) });
+    if (!r.ok) return { id, points: [], error: `No recent data for station ${id} (HTTP ${r.status}).` };
+    const lines = (await r.text()).split("\n").filter(Boolean);
+    const head = lines[0]!.replace(/^#/, "").trim().split(/\s+/);
+    const idx = (k: string) => head.indexOf(k);
+    const val = (row: string[], k: string) => {
+      const raw = row[idx(k)];
+      const v = raw && raw !== "MM" ? Number(raw) : NaN;
+      return Number.isFinite(v) ? v : null;
+    };
+    const rows = lines.filter((l) => !l.startsWith("#")).map((l) => l.trim().split(/\s+/));
+    const cutoff = Date.now() - hours * 3600_000;
+    const points: NdbcHistoryPoint[] = [];
+    for (const row of rows) {
+      const t = `${row[idx("YY")]}-${row[idx("MM")]}-${row[idx("DD")]}T${row[idx("hh")]}:${row[idx("mm")]}:00Z`;
+      if (new Date(t).getTime() < cutoff) break;
+      if (row[idx("mm")] !== "00" && points.length) continue; // keep ~hourly
+      points.push({
+        time: t,
+        waterTemp: val(row, "WTMP"),
+        airTemp: val(row, "ATMP"),
+        windSpeed: val(row, "WSPD"),
+        waveHeight: val(row, "WVHT"),
+        pressure: val(row, "PRES"),
+      });
+    }
+    return { id, points: points.reverse() };
+  } catch (e) {
+    return { id, points: [], error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+export const ndbcHistoryServerFn = createServerFn({ method: "GET" })
+  .validator((input: { id: string }) => ({ id: String(input?.id ?? "").slice(0, 10) }))
+  .handler(async ({ data }) => fetchNdbcHistory(data.id));
