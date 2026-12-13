@@ -18,6 +18,7 @@ import { getHistoryServerFn } from "@/lib/identify-server";
 import { globalStationsServerFn } from "@/lib/noaa-global-server";
 import type { PredictionHistoryRecord } from "@/lib/prediction-history";
 import { systemStatusServerFn } from "@/lib/status-server";
+import { HeroBand } from "@/components/visual/Hero";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -137,20 +138,21 @@ function Dashboard() {
   ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-12 pb-24">
-      <h1 className="text-3xl font-bold sm:text-4xl">Main Dashboard</h1>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-muted-foreground">
-          Live system status and counts. Every number is read from the running system; identifications
-          are real records stored in Cloudflare KV.
-        </p>
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          {loadedAt && <span>Last updated {loadedAt.toLocaleTimeString()}</span>}
-          <button onClick={load} className="rounded-full border border-border/60 px-3 py-1 hover:bg-secondary">
-            Refresh
-          </button>
-        </div>
-      </div>
+    <div className="pb-24">
+      <HeroBand
+        photo="foam"
+        title="Dashboard"
+        lede="What is running right now: the services, the stored identifications and the ocean stations AquaIntel reads. Every figure comes from the live system."
+        actions={
+          <div className="flex items-center gap-3 text-xs" style={{ color: "var(--hero-muted)" }}>
+            {loadedAt && <span>Last updated {loadedAt.toLocaleTimeString()}</span>}
+            <button onClick={load} className="rounded-full border border-current/40 px-3 py-1 hover:bg-white/10">
+              Refresh
+            </button>
+          </div>
+        }
+      />
+      <div className="mx-auto max-w-7xl px-4">
 
       <div className="glass mt-6 grid gap-3 rounded-2xl p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
         {statusError ? (
@@ -266,6 +268,7 @@ function Dashboard() {
             )}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   );

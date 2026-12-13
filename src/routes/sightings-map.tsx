@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { getHistoryServerFn } from "@/lib/identify-server";
 import type { PredictionHistoryRecord } from "@/lib/prediction-history";
+import { HeroBand } from "@/components/visual/Hero";
 
 export const Route = createFileRoute("/sightings-map")({
   head: () => ({
@@ -114,12 +115,13 @@ function SightingsMap() {
   }, [filtered, records, mapReady]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-12 pb-24">
-      <h1 className="text-3xl font-bold sm:text-4xl">Marine Sightings Map</h1>
-      <p className="mt-2 max-w-2xl text-muted-foreground">
-        Identifications saved with a location. A location is stored only when the user ticks "Attach
-        my location" on the Fish Identification page.
-      </p>
+    <div className="pb-24">
+      <HeroBand
+        photo="turtle"
+        title="Sightings"
+        lede={'Identifications saved with a location. A location is stored only when you tick "Attach my location" on the Fish identification page.'}
+      />
+      <div className="mx-auto max-w-7xl px-4">
 
       <div className="glass mt-6 flex flex-wrap items-center gap-3 rounded-2xl p-4 text-sm">
         <label className="flex items-center gap-2">
@@ -217,6 +219,7 @@ function SightingsMap() {
             </p>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

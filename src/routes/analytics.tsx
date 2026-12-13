@@ -21,6 +21,7 @@ import { getHistoryServerFn } from "@/lib/identify-server";
 import { modelEvaluationServerFn } from "@/lib/status-server";
 import { NOAA_STATIONS, fetchNoaaOceanConditions, type NoaaOceanData } from "@/lib/noaa-api";
 import type { PredictionHistoryRecord } from "@/lib/prediction-history";
+import { HeroBand } from "@/components/visual/Hero";
 
 export const Route = createFileRoute("/analytics")({
   head: () => ({
@@ -146,20 +147,18 @@ function Analytics() {
   const empty = history !== null && rows.length === 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-12 pb-24">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold sm:text-4xl">Analytics</h1>
-          <p className="mt-2 text-muted-foreground">
-            Computed live from the identification history and NOAA observations.
-          </p>
-        </div>
-        <div className="flex items-center gap-3 text-sm">
+    <div className="pb-24">
+      <HeroBand
+        photo="ripples"
+        title="Analytics"
+        lede="Computed from the stored identification history, the model's measured test-set results and NOAA observations. Each chart says where its numbers come from."
+        actions={
           <Button variant="glass" size="sm" onClick={exportCsv} disabled={rows.length === 0}>
             <Download className="size-4" /> Export CSV
           </Button>
-        </div>
-      </div>
+        }
+      />
+      <div className="mx-auto max-w-7xl px-4">
 
       <div className="mt-6 grid gap-3 sm:grid-cols-4">
         {[
@@ -388,6 +387,7 @@ function Analytics() {
           )}
         </div>
         <p className="text-xs text-muted-foreground">Source: {ocean?.source ?? "NOAA CO-OPS"}</p>
+      </div>
       </div>
     </div>
   );

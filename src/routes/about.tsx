@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BarChart3, Bot, Dna, Fish, MapPin, Waves } from "lucide-react";
+import { HeroEditorial } from "@/components/visual/Hero";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -74,18 +75,14 @@ const stack = [
 
 function About() {
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-12 pb-24">
-      <p className="text-sm uppercase tracking-wide text-ocean-cyan">
-        Final-year project · Project Work Phase II
-      </p>
-      <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
-        AquaIntel — A Multimodal AI Framework for Oceanographic and Fishery Molecular Analysis
-      </h1>
-      <p className="mt-4 max-w-3xl text-muted-foreground">
-        AquaIntel brings fish image recognition, DNA barcode matching, live ocean observations and a
-        grounded AI assistant into one research platform, so that students, fishers and researchers
-        can identify species and see the ocean context around them.
-      </p>
+    <div className="pb-24">
+      <HeroEditorial
+        photo="seafloor"
+        title="About AquaIntel"
+        lede="A Multimodal AI Framework for Oceanographic and Fishery Molecular Analysis — Project Work Phase II. AquaIntel brings fish image recognition, DNA barcode matching, live ocean observations and a grounded AI assistant into one research platform, so that students, fishers and researchers can identify species and see the ocean context around them."
+        note="Light reaching the seafloor in shallow water."
+      />
+      <div className="mx-auto max-w-5xl px-4 pt-14 lg:pt-24">
 
       <h2 className="mt-10 text-xl font-semibold">Modules</h2>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -147,6 +144,7 @@ function About() {
           real identifications.
         </li>
       </ul>
+      </div>
     </div>
   );
 }

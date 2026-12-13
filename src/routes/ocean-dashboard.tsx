@@ -27,6 +27,7 @@ import {
   type NoaaOceanData,
   type NoaaStation,
 } from "@/lib/noaa-api";
+import { HeroBand } from "@/components/visual/Hero";
 
 export const Route = createFileRoute("/ocean-dashboard")({
   head: () => ({
@@ -97,35 +98,31 @@ function OceanDashboard() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-12">
-      {/* Clean Header */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="truncate text-3xl font-bold sm:text-4xl">Ocean Conditions</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Worldwide model data and NOAA buoys below; detailed US tide-station observations further down.
-          </p>
-        </div>
-
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => loadData(selectedStationId, timeRange)}
-            disabled={loading}
-            className="size-9 rounded-xl"
-            title="Refresh NOAA Data"
-          >
-            <RefreshCw className={`size-4 ${loading ? "animate-spin text-ocean-cyan" : ""}`} />
-          </Button>
-
-          <div className="flex items-center gap-2 rounded-xl border border-border/60 bg-secondary/30 px-3 py-1.5">
-            <Radio className={live ? "size-4 animate-pulse-glow text-sea-green" : "size-4"} />
-            <span className="text-xs text-muted-foreground">Live Feed</span>
-            <Switch checked={live} onCheckedChange={setLive} />
+    <div>
+      <HeroBand
+        photo="swell"
+        title="Ocean intelligence"
+        lede="Waves, swell and sea temperature for any coastline from the Open-Meteo marine model, NOAA buoys worldwide, and in-situ US tide-station observations further down."
+        actions={
+          <div className="flex flex-wrap items-center gap-2" style={{ color: "var(--hero-ink)" }}>
+            <Button
+              variant="glass"
+              size="sm"
+              onClick={() => loadData(selectedStationId, timeRange)}
+              disabled={loading}
+              title="Refresh NOAA data"
+            >
+              <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} /> Refresh
+            </Button>
+            <div className="glass flex items-center gap-2 rounded-xl px-3 py-1.5">
+              <Radio className={live ? "size-4 animate-pulse-glow text-sea-green" : "size-4"} />
+              <span className="text-xs">Live updates</span>
+              <Switch checked={live} onCheckedChange={setLive} />
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      />
+      <div className="mx-auto max-w-7xl px-4">
 
       <WorldOceanPanel />
 
@@ -391,6 +388,7 @@ function OceanDashboard() {
         observations, UTC. Values marked N/A are not measured at the selected station. Salinity,
         waves and currents are not provided by these stations and are therefore not shown.
       </p>
+      </div>
     </div>
   );
 }

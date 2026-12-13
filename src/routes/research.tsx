@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { searchPapers, type PaperSearch } from "@/lib/openalex";
 import { paperSearchServerFn } from "@/lib/openalex-server";
+import { HeroEditorial } from "@/components/visual/Hero";
 
 export const Route = createFileRoute("/research")({
   head: () => ({
@@ -55,15 +56,14 @@ function Research() {
   }, [q, fromYear, oaOnly, sort, page]);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-12 pb-24">
-      <div className="flex items-center gap-2">
-        <BookOpen className="size-6 text-ocean-cyan" />
-        <h1 className="text-3xl font-bold sm:text-4xl">Research Library</h1>
-      </div>
-      <p className="mt-2 text-muted-foreground">
-        Real scholarly works from OpenAlex, an open index of 250M+ papers. Every result links to its DOI or OpenAlex
-        record; nothing here is generated.
-      </p>
+    <div className="pb-24">
+      <HeroEditorial
+        photo="vessel"
+        title="Research library"
+        lede="Scholarly works from OpenAlex, an open index of more than 250 million papers. Every result links to its DOI or OpenAlex record; nothing here is generated."
+        note="Research and survey vessels collect much of the data these papers analyse."
+      />
+      <div className="mx-auto max-w-5xl px-4 pt-14 lg:pt-24">
 
       <div className="glass mt-5 space-y-3 rounded-2xl p-4">
         <form
@@ -216,6 +216,7 @@ function Research() {
           </p>
         </>
       )}
+      </div>
     </div>
   );
 }

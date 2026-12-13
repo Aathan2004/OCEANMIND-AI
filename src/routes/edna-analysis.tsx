@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { analyzeEdnaServerFn, ednaLibraryServerFn } from "@/lib/edna-server";
+import { PageBackdrop } from "@/components/visual/Hero";
 
 export const Route = createFileRoute("/edna-analysis")({
   head: () => ({
@@ -149,20 +150,24 @@ function EdnaAnalysis() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-12 pb-24">
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="grid size-11 place-items-center rounded-xl bg-[image:var(--gradient-ocean)] text-primary-foreground">
-          <Dna className="size-6" />
-        </span>
+    <div className="mx-auto max-w-7xl px-4 pb-24 pt-14 sm:pt-20">
+      <PageBackdrop photo="jelly" grid />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
         <div>
-          <h1 className="text-3xl font-bold sm:text-4xl">eDNA Molecular Analysis</h1>
-          <p className="text-muted-foreground">
-            Compare a DNA barcode (FASTA) with a reference COI library.
+          <h1 className="display-xl">eDNA analysis</h1>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+            Paste a COI barcode in FASTA format. AquaIntel screens it against the reference library by k-mer
+            overlap, then aligns the closest candidates with Smith-Waterman.
           </p>
         </div>
-        <Badge variant="outline" className="ml-auto border-amber-400/50 text-amber-300">
-          Phase II prototype
-        </Badge>
+        <div className="flex items-center gap-3 lg:justify-end">
+          <span className="grid size-11 place-items-center rounded-xl border border-ocean-cyan/40 text-ocean-cyan">
+            <Dna className="size-5" />
+          </span>
+          <Badge variant="outline" className="border-amber-400/50 text-amber-300">
+            Phase II prototype
+          </Badge>
+        </div>
       </div>
 
       {/* Library status */}

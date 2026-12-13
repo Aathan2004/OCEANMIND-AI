@@ -38,6 +38,7 @@ import {
 } from "@/lib/chat-history";
 import { useSpeechRecognition } from "@/hooks/use-speech-recognition";
 import { toast } from "sonner";
+import { PageBackdrop } from "@/components/visual/Hero";
 
 export const Route = createFileRoute("/marine-ai")({
   validateSearch: (s: Record<string, unknown>): { q?: string | undefined } => ({
@@ -339,7 +340,8 @@ function MarineAI() {
   }
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-6 px-4 pt-12 lg:grid-cols-[280px_minmax(0,1fr)]">
+    <div className="mx-auto grid max-w-7xl gap-6 px-4 pt-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:pt-12">
+      <PageBackdrop photo="bubbles" strength="medium" />
       {/* Sidebar */}
       <aside className="glass hidden h-fit rounded-[2rem] p-5 lg:block">
         <Button variant="ocean" className="w-full" onClick={startNewChat}>
@@ -401,7 +403,7 @@ function MarineAI() {
       </aside>
 
       {/* Main Chat Container */}
-      <section className="glass flex min-h-[75vh] flex-col rounded-[2rem] p-5">
+      <section className="glass-panel flex min-h-[78vh] flex-col rounded-[2rem] p-5">
         {/* Header */}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:justify-between border-b border-border/50 pb-4">
           <div className="flex min-w-0 items-center gap-3">
@@ -409,11 +411,11 @@ function MarineAI() {
               <Waves className="size-5" />
             </span>
             <div>
-              <h1 className="truncate text-lg font-bold">AquaIntel AI - Marine Assistant</h1>
+              <h1 className="truncate font-display text-2xl">Marine AI</h1>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {currentSession.title !== "New Chat"
                   ? currentSession.title
-                  : "Powered by AquaIntel AI"}
+                  : "Answers built from live data tools, with sources"}
               </p>
             </div>
           </div>

@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 /**
  * AquaIntel 3.0 theme infrastructure.
  * Themes are applied as classes on <html>. The preference is a non-sensitive UI
@@ -39,3 +41,15 @@ export function applyTheme(t: ThemeId) {
 
 /** Inline script run before paint to avoid a flash of the wrong theme. */
 export const THEME_BOOT_SCRIPT = `try{var t=localStorage.getItem("${KEY}");var e=document.documentElement;if(t==="light"){e.classList.add("light");e.style.colorScheme="light"}else{if(t==="navy")e.classList.add("theme-navy");e.style.colorScheme="dark"}}catch(_){}`;
+
+/** Current theme, kept in sync with the theme switcher. */
+export function useThemeId(): ThemeId {
+  const [t, setT] = useState<ThemeId>("ocean");
+  useEffect(() => {
+    setT(getTheme());
+    const on = (e: Event) => setT((e as CustomEvent<ThemeId>).detail);
+    window.addEventListener("aquaintel-theme", on);
+    return () => window.removeEventListener("aquaintel-theme", on);
+  }, []);
+  return t;
+}

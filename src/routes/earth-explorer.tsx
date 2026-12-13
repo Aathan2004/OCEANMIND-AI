@@ -12,13 +12,13 @@ import {
   Search,
   Waves,
 } from "lucide-react";
+import { loadCesium } from "@/lib/cesium-loader";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  CESIUM_BASE,
   defaultGibsDate,
   EARTH_MODES,
   gibsUrl,
@@ -75,26 +75,6 @@ type Perf = "low" | "medium" | "high";
 type Selected = { lat: number; lon: number; name: string; description?: string | undefined };
 
 const ION_TOKEN = (import.meta.env["VITE_CESIUM_ION_TOKEN"] as string | undefined)?.trim() || "";
-
-function loadCesium(): Promise<any> {
-  const w = window as any;
-  if (w.Cesium) return Promise.resolve(w.Cesium);
-  if (w.__cesiumLoading) return w.__cesiumLoading;
-  w.CESIUM_BASE_URL = CESIUM_BASE;
-  w.__cesiumLoading = new Promise((resolve, reject) => {
-    const css = document.createElement("link");
-    css.rel = "stylesheet";
-    css.href = `${CESIUM_BASE}Widgets/widgets.css`;
-    document.head.appendChild(css);
-    const s = document.createElement("script");
-    s.src = `${CESIUM_BASE}Cesium.js`;
-    s.async = true;
-    s.onload = () => resolve(w.Cesium);
-    s.onerror = () => reject(new Error("Could not load CesiumJS from the CDN"));
-    document.head.appendChild(s);
-  });
-  return w.__cesiumLoading;
-}
 
 function km(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
   const R = 6371;
@@ -575,13 +555,13 @@ function EarthExplorer() {
   const hasOverlay = mode.layers.some((l, i) => i > 0 && l.alpha !== undefined);
 
   return (
-    <div className="mx-auto max-w-[1600px] px-3 py-4 md:px-6">
+    <div className="relative px-3 py-4 md:px-6 lg:h-[100svh] lg:overflow-hidden lg:p-0">
       {/* Top bar */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 lg:absolute lg:left-[18.5rem] lg:right-[22rem] lg:top-4 lg:z-20 lg:mb-0 lg:rounded-2xl lg:glass-panel lg:px-4 lg:py-2.5">
         <div className="flex items-center gap-2">
           <Globe2 className="h-6 w-6 text-cyan-400" />
           <div>
-            <h1 className="text-xl font-semibold md:text-2xl">3D Earth Explorer</h1>
+            <h1 className="font-display text-2xl md:text-3xl">3D Earth Explorer</h1>
             <p className="text-xs text-muted-foreground">
               NASA GIBS imagery · GEBCO bathymetry · Open-Meteo marine model data · NOAA NDBC buoys & CO-OPS stations worldwide
             </p>
@@ -605,9 +585,9 @@ function EarthExplorer() {
         </div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-[260px_1fr_320px]">
+      <div className="grid gap-3 lg:block">
         {/* Left panel */}
-        <aside className="order-2 space-y-3 rounded-xl border bg-card/60 p-3 lg:order-1">
+        <aside className="glass-panel order-2 space-y-3 rounded-2xl p-3 lg:absolute lg:left-4 lg:top-4 lg:z-10 lg:max-h-[calc(100svh-2rem)] lg:w-[17rem] lg:overflow-y-auto">
           <div>
             <div className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Search</div>
             <div className="flex gap-1">
@@ -703,8 +683,8 @@ function EarthExplorer() {
         </aside>
 
         {/* Globe */}
-        <div className="order-1 lg:order-2">
-          <div className="relative h-[55vh] overflow-hidden rounded-xl border bg-black md:h-[68vh]">
+        <div className="order-1 lg:absolute lg:inset-0">
+          <div className="relative h-[55vh] overflow-hidden rounded-xl border bg-black md:h-[68vh] lg:h-full lg:rounded-none lg:border-0">
             <div ref={el} className="absolute inset-0" />
             {!ready && !loadError && (
               <div className="absolute inset-0 flex items-center justify-center gap-2 text-sm text-muted-foreground">
@@ -723,7 +703,7 @@ function EarthExplorer() {
             )}
           </div>
           {/* Bottom time controller */}
-          <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border bg-card/60 p-2 text-xs">
+          <div className="glass-panel mt-2 flex flex-wrap items-center gap-2 rounded-xl p-2 text-xs lg:absolute lg:bottom-5 lg:left-1/2 lg:z-10 lg:mt-0 lg:-translate-x-1/2 lg:rounded-full lg:px-4">
             <span className="font-semibold">Time</span>
             {usesDate ? (
               <>
@@ -753,7 +733,7 @@ function EarthExplorer() {
         </div>
 
         {/* Right panel */}
-        <aside className="order-3 space-y-3 rounded-xl border bg-card/60 p-3">
+        <aside className="glass-panel order-3 space-y-3 rounded-2xl p-3 lg:absolute lg:right-4 lg:top-4 lg:z-10 lg:max-h-[calc(100svh-2rem)] lg:w-[20rem] lg:overflow-y-auto">
           {!selected ? (
             <p className="text-sm text-muted-foreground">
               Click anywhere on the globe or pick a location to see live marine conditions.

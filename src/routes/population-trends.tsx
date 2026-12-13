@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { gbifTrendServerFn, type GbifTrend } from "@/lib/gbif-server";
+import { HeroEditorial } from "@/components/visual/Hero";
 
 export const Route = createFileRoute("/population-trends")({
   head: () => ({
@@ -91,11 +92,14 @@ function PopulationTrends() {
   const regionName = REGIONS.find((r) => r.code === country)?.name ?? "Worldwide";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-12 pb-24">
-      <h1 className="text-3xl font-bold sm:text-4xl">Occurrence Trends</h1>
-      <p className="mt-2 text-muted-foreground">
-        Yearly counts of species occurrence records published to GBIF (Global Biodiversity Information Facility).
-      </p>
+    <div className="pb-24">
+      <HeroEditorial
+        photo="whaleShark"
+        title="Occurrence trends"
+        lede="Year-by-year counts of occurrence records published to GBIF, the Global Biodiversity Information Facility, for any species and region."
+        note="Whale shark, Rhincodon typus."
+      />
+      <div className="mx-auto max-w-7xl px-4 pt-14 lg:pt-24">
 
       <div className="glass mt-5 flex gap-2 rounded-2xl border border-amber-400/40 p-4 text-sm">
         <Info className="mt-0.5 size-4 shrink-0 text-amber-300" />
@@ -259,6 +263,7 @@ function PopulationTrends() {
           </p>
         </>
       )}
+      </div>
     </div>
   );
 }

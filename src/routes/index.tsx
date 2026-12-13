@@ -1,208 +1,223 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion } from "motion/react";
-import {
-  Activity,
-  ArrowRight,
-  Bot,
-  Compass,
-  Database,
-  Fish,
-  Satellite,
-  ScanSearch,
-  Upload,
-  Waves,
-} from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
+import { ArrowUpRight, Globe2, ScanSearch } from "lucide-react";
+import { useEffect, useState } from "react";
 
-import heroGlobe from "@/assets/hero-globe.jpg";
 import { Button } from "@/components/ui/button";
+import { HomeGlobe } from "@/components/visual/HomeGlobe";
+import { OceanPhoto, PhotoCredit } from "@/components/visual/OceanPhoto";
+import type { PhotoKey } from "@/lib/ocean-photos";
+import { modelEvaluationServerFn } from "@/lib/status-server";
+import { useThemeId } from "@/lib/theme";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AquaIntel AI — AI-Powered Ocean Intelligence Platform" },
+      { title: "AquaIntel — Ocean intelligence platform" },
       {
         name: "description",
         content:
-          "Identify fish species, explore live ocean conditions and research marine ecosystems with AI-powered ocean intelligence.",
+          "Identify fish from a photograph, match DNA barcodes against GenBank references, and read live ocean conditions from NOAA buoys and ocean models.",
       },
-      { property: "og:title", content: "AquaIntel AI — AI-Powered Ocean Intelligence Platform" },
+      { property: "og:title", content: "AquaIntel — Ocean intelligence platform" },
       {
         property: "og:description",
-        content:
-          "Fish species recognition, ocean condition dashboards and a marine research assistant in one platform.",
+        content: "Fish identification, eDNA barcode matching, live ocean observations and a grounded marine AI assistant.",
       },
     ],
   }),
   component: Landing,
 });
 
-const stats = [
-  { label: "Species the model can recognise", value: "215" },
-  { label: "NOAA buoys & tide stations on the 3D globe", value: "Global" },
-  { label: "Top-K predictions with Grad-CAM", value: "Top-5" },
-  { label: "Analysis modules", value: "6" },
+type Eval = Awaited<ReturnType<typeof modelEvaluationServerFn>>;
+
+const HERO_PHOTO: Record<string, PhotoKey> = { ocean: "abyss", navy: "photic", light: "lagoon" };
+
+const modules: Array<{ to: string; title: string; body: string; photo: PhotoKey; span: string }> = [
+  {
+    to: "/fish-identification",
+    title: "Fish identification",
+    body: "Photograph a fish and get the five most likely species, with a Grad-CAM map of what the model looked at.",
+    photo: "shoal",
+    span: "md:col-span-3 md:row-span-2",
+  },
+  {
+    to: "/edna-analysis",
+    title: "eDNA analysis",
+    body: "Paste a COI barcode in FASTA and align it against reference sequences from NCBI GenBank.",
+    photo: "jelly",
+    span: "md:col-span-3",
+  },
+  {
+    to: "/marine-ai",
+    title: "Marine AI",
+    body: "Ask a research question; answers are built from live data tools and cite where each number came from.",
+    photo: "bubbles",
+    span: "md:col-span-3",
+  },
+  {
+    to: "/ocean-dashboard",
+    title: "Ocean intelligence",
+    body: "Waves, swell and sea temperature anywhere, with NOAA buoy history.",
+    photo: "swell",
+    span: "md:col-span-6",
+  },
 ];
 
-const features = [
-  {
-    icon: ScanSearch,
-    title: "Fish Recognition",
-    body: "Upload or capture an image and get species, morphology and confidence scores in seconds.",
-  },
-  {
-    icon: Waves,
-    title: "Ocean Dashboard",
-    body: "Ten live marine metrics, forecasts and alerts for any coordinate on the planet.",
-  },
-  {
-    icon: Bot,
-    title: "Marine AI Assistant",
-    body: "Ask about currents, blooms or migration and get sourced, research-grade answers.",
-  },
-  {
-    icon: Database,
-    title: "Research Database",
-    body: "Search and bookmark thousands of peer-reviewed marine science publications.",
-  },
-  {
-    icon: Satellite,
-    title: "Satellite Ocean Maps",
-    body: "Temperature, chlorophyll and current layers rendered on an interactive world map.",
-  },
-  {
-    icon: Activity,
-    title: "Species Analytics",
-    body: "Track identification history, distribution shifts and habitat suitability over time.",
-  },
+const sources = [
+  "NOAA NDBC buoys",
+  "NOAA CO-OPS tide stations",
+  "Open-Meteo marine model",
+  "NASA GIBS imagery",
+  "GEBCO bathymetry",
+  "GBIF occurrences",
+  "OpenAlex research index",
+  "NCBI GenBank",
 ];
+
+function Fact({ value, label, note }: { value: string; label: string; note: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="font-display text-[2.1rem] leading-none tabular-nums" style={{ color: "var(--hero-ink)" }}>
+        {value}
+      </p>
+      <p className="mt-2 text-sm" style={{ color: "var(--hero-ink)" }}>
+        {label}
+      </p>
+      <p className="mt-0.5 text-[11px]" style={{ color: "var(--hero-muted)" }}>
+        {note}
+      </p>
+    </div>
+  );
+}
 
 function Landing() {
+  const theme = useThemeId();
+  const reduce = useReducedMotion();
+  const [evalData, setEvalData] = useState<Eval | undefined>(undefined);
+  const [stations, setStations] = useState<number | null | undefined>(undefined);
+  const heroPhoto = HERO_PHOTO[theme] ?? "abyss";
+
+  useEffect(() => {
+    modelEvaluationServerFn()
+      .then(setEvalData)
+      .catch(() => setEvalData(null));
+  }, []);
+
+  const pending = "…";
+  const top1 = evalData === undefined ? pending : evalData ? `${evalData.top1.toFixed(2)}%` : "—";
+  const species = evalData === undefined ? pending : evalData ? String(evalData.species) : "—";
+  const stationText = stations === undefined ? pending : stations === null ? "—" : stations.toLocaleString();
+
   return (
     <div>
-      <section className="relative mx-auto max-w-7xl px-4 pt-14 sm:pt-20">
-        <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
-          >
-            <span className="glass inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs text-muted-foreground">
-              <span className="size-2 animate-pulse-glow rounded-full bg-sea-green" />
-              Live marine data · 127 regions
-            </span>
-            <h1 className="mt-6 text-4xl font-bold leading-[1.05] sm:text-5xl lg:text-6xl">
-              AI-Powered <span className="text-gradient-ocean">Ocean Intelligence</span> Platform
-            </h1>
-            <p className="mt-6 max-w-xl text-base text-muted-foreground sm:text-lg">
-              Identify fish species, explore ocean conditions, and research marine ecosystems with
-              artificial intelligence.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button size="lg" variant="ocean" asChild>
-                <Link to="/fish-identification">
-                  <Upload className="size-4" /> Upload Fish
-                </Link>
-              </Button>
-              <Button size="lg" variant="glass" asChild>
-                <Link to="/ocean-dashboard">
-                  <Compass className="size-4" /> Explore Ocean
-                </Link>
-              </Button>
-              <Button size="lg" variant="ghost" asChild>
-                <Link to="/marine-ai">
-                  <Bot className="size-4" /> Talk with Ocean AI
-                </Link>
-              </Button>
-            </div>
-          </motion.div>
+      {/* Opening: the ocean, a framed panel, and a live globe */}
+      <section className="relative isolate overflow-hidden px-3 pb-10 pt-4 sm:px-5 lg:min-h-[calc(100svh-1.5rem)] lg:pt-6">
+        <div className="absolute inset-0 -z-10">
+          <OceanPhoto key={heroPhoto} photo={heroPhoto} priority />
+          <div className="photo-tint" />
+          <div className="caustics" />
+          <div className="absolute inset-x-0 bottom-0 h-48" style={{ background: "linear-gradient(180deg, transparent, var(--background))" }} />
+        </div>
 
-          <motion.div
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.9, delay: 0.15 }}
-            className="relative"
+        <motion.div
+          initial={reduce ? false : { opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
+          className="mx-auto grid max-w-[88rem] overflow-hidden rounded-[2rem] border lg:min-h-[calc(100svh-6rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
+          style={{ borderColor: "var(--frame-border)" }}
+        >
+          <div
+            className="flex flex-col justify-between gap-12 p-7 backdrop-blur-md sm:p-10 lg:p-14"
+            style={{ background: "var(--frame-bg)" }}
           >
-            <div className="glass overflow-hidden rounded-[2rem] p-3">
-              <img
-                src={heroGlobe}
-                alt="Holographic globe visualising global ocean current data"
-                width={1200}
-                height={1200}
-                className="w-full rounded-[1.5rem]"
-              />
-            </div>
-            <div className="glass absolute -bottom-6 left-4 flex items-center gap-3 rounded-2xl px-4 py-3">
-              <Fish className="size-5 text-ocean-teal" />
-              <div className="text-xs">
-                <p className="font-semibold">EfficientNet-B0 + Grad-CAM</p>
-                <p className="text-muted-foreground">Top-5 species · explainable</p>
+            <div>
+              <h1 className="display-xl" style={{ color: "var(--hero-ink)" }}>
+                AquaIntel
+              </h1>
+              <p className="mt-6 max-w-[34ch] text-lg leading-relaxed sm:text-xl" style={{ color: "var(--hero-muted)" }}>
+                Identify fish from a photograph, match DNA barcodes against reference sequences, and read the
+                ocean live from buoys, tide stations and models.
+              </p>
+              <div className="mt-9 flex flex-wrap gap-3">
+                <Button size="lg" variant="ocean" asChild>
+                  <Link to="/fish-identification">
+                    <ScanSearch className="size-4" /> Identify a fish
+                  </Link>
+                </Button>
+                <Button size="lg" variant="glass" asChild>
+                  <Link to="/earth-explorer">
+                    <Globe2 className="size-4" /> Explore the 3D Earth
+                  </Link>
+                </Button>
               </div>
             </div>
-          </motion.div>
-        </div>
+
+            <div className="grid grid-cols-3 gap-5 border-t pt-7" style={{ borderColor: "var(--frame-border)" }}>
+              <Fact value={top1} label="Top-1 accuracy" note={evalData ? `Measured on ${evalData.testImages.toLocaleString()} test images` : "Measured on the held-out test set"} />
+              <Fact value={species} label="Fish species" note="Recognised by the deployed model" />
+              <Fact value={stationText} label="Ocean stations" note="NOAA NDBC and CO-OPS, plotted on the globe" />
+            </div>
+          </div>
+
+          <div className="relative flex min-h-[22rem] items-center justify-center p-4 sm:p-8">
+            <div className="w-full max-w-[40rem]">
+              <HomeGlobe onStations={setStations} />
+            </div>
+            <p className="absolute bottom-5 left-6 right-6 flex items-center justify-between gap-3 text-xs text-white/80 [text-shadow:0_1px_8px_rgb(0_0_0/0.55)]">
+              <span>NASA Blue Marble · each point is a NOAA buoy or tide station. Drag to turn the globe.</span>
+              <PhotoCredit photo={heroPhoto} />
+            </p>
+          </div>
+        </motion.div>
       </section>
 
-      <section className="mx-auto mt-28 max-w-7xl px-4">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {stats.map((s, i) => (
-            <motion.div
-              key={s.label}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: i * 0.07 }}
-              className="glass glass-hover rounded-2xl p-6"
+      {/* Modules */}
+      <section className="mx-auto max-w-7xl px-4 pt-16">
+        <h2 className="display-lg max-w-3xl">Four ways into the ocean</h2>
+        <div className="mt-10 grid gap-4 md:auto-rows-[15rem] md:grid-cols-6">
+          {modules.map((m) => (
+            <Link
+              key={m.to}
+              to={m.to as never}
+              className={`group relative isolate flex min-h-[15rem] flex-col justify-end overflow-hidden rounded-[1.5rem] p-6 text-white ${m.span}`}
             >
-              <p className="font-display text-3xl font-bold text-gradient-ocean">{s.value}</p>
-              <p className="mt-2 text-sm text-muted-foreground">{s.label}</p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto mt-28 max-w-7xl px-4">
-        <h2 className="max-w-2xl text-3xl font-bold sm:text-4xl">
-          One platform for the whole ocean workflow
-        </h2>
-        <p className="mt-4 max-w-xl text-muted-foreground">
-          From a single photo on a fishing boat to a full climate-scale research question.
-        </p>
-        <div className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {features.map((f, i) => (
-            <motion.article
-              key={f.title}
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: (i % 3) * 0.08 }}
-              className="glass glass-hover group rounded-2xl p-6"
-            >
-              <span className="grid size-11 place-items-center rounded-xl bg-[image:var(--gradient-ocean)] text-primary-foreground">
-                <f.icon className="size-5" />
-              </span>
-              <h3 className="mt-5 text-lg font-semibold">{f.title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{f.body}</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm text-ocean-cyan opacity-0 transition-opacity group-hover:opacity-100">
-                Learn more <ArrowRight className="size-3.5" />
-              </span>
-            </motion.article>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto mt-28 max-w-7xl px-4">
-        <div className="glass relative overflow-hidden rounded-[2rem] px-6 py-14 text-center sm:px-16">
-          <h2 className="text-3xl font-bold sm:text-4xl">Start with a single fish photo</h2>
-          <p className="mx-auto mt-4 max-w-lg text-muted-foreground">
-            Species profile, habitat map, freshness and disease screening, and an export-ready
-            report.
-          </p>
-          <Button size="lg" variant="ocean" className="mt-8" asChild>
-            <Link to="/fish-identification">
-              Identify a species <ArrowRight className="size-4" />
+              <div className="absolute inset-0 -z-10">
+                <OceanPhoto photo={m.photo} sizes="(min-width: 768px) 50vw, 100vw" className="transition-transform duration-700 group-hover:scale-[1.03]" />
+                <div className="photo-tint" />
+                <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_25%,oklch(0.1_0.04_250/0.85))]" />
+              </div>
+              <div className="flex items-end justify-between gap-4">
+                <div className="max-w-md">
+                  <h3 className="font-display text-3xl">{m.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-white/80">{m.body}</p>
+                </div>
+                <ArrowUpRight className="size-5 shrink-0 opacity-70 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </div>
             </Link>
-          </Button>
+          ))}
         </div>
+      </section>
+
+      {/* Where the data comes from */}
+      <section className="mx-auto mt-24 grid max-w-7xl gap-8 px-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div>
+          <h2 className="font-display text-3xl sm:text-4xl">Every number has a source</h2>
+          <p className="mt-4 max-w-md text-muted-foreground">
+            AquaIntel shows observations, model output and measured results, and labels which is which. When a
+            source can't be reached, the page says so instead of filling the gap.
+          </p>
+          <Link to="/about" className="mt-5 inline-flex items-center gap-1 text-sm text-ocean-cyan hover:underline">
+            How AquaIntel works
+          </Link>
+        </div>
+        <ul className="grid grid-cols-2 gap-x-8 sm:grid-cols-2">
+          {sources.map((s) => (
+            <li key={s} className="border-b border-border/70 py-3.5 font-display text-xl">
+              {s}
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

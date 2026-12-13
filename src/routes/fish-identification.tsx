@@ -26,6 +26,8 @@ import { identifyFishServerFn } from "@/lib/identify-server";
 import { downloadFishReport } from "@/lib/report-generator";
 
 import { getOpenRouterApiKey } from "@/lib/openrouter-api";
+import { HeroSplit } from "@/components/visual/Hero";
+import { ModelFacts } from "@/components/visual/ModelFacts";
 
 export const Route = createFileRoute("/fish-identification")({
   head: () => ({
@@ -337,13 +339,13 @@ function FishIdentification() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-12">
-      <h1 className="text-3xl font-bold sm:text-4xl">Fish Identification</h1>
-      <p className="mt-3 max-w-xl text-muted-foreground">
-        Drag and drop a photo, upload a file or use your camera.
-      </p>
-
-      {!image && (
+    <div className="pb-24">
+      {!image ? (
+        <HeroSplit
+          photo="shoal"
+          title="Fish identification"
+          lede="The model returns its five most likely species and a Grad-CAM map showing which parts of the photograph drove the answer."
+        >
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -352,19 +354,19 @@ function FishIdentification() {
             e.preventDefault();
             handleFile(e.dataTransfer.files?.[0]);
           }}
-          className="glass mt-8 grid place-items-center rounded-[2rem] border-dashed px-6 py-20 text-center"
+          className="glass-panel relative grid place-items-center rounded-[1.75rem] border-dashed px-6 py-16 text-center lg:py-20"
         >
           <span className="grid size-16 place-items-center rounded-2xl bg-[image:var(--gradient-ocean)] text-primary-foreground">
             <Upload className="size-7" />
           </span>
-          <p className="mt-6 text-lg font-semibold">Drop your fish image here</p>
-          <p className="mt-2 text-sm text-muted-foreground">Max 10 MB · JPG, JPEG, PNG, WEBP</p>
+          <p className="mt-6 font-display text-3xl">Drop a fish photograph here</p>
+          <p className="mt-2 text-sm text-muted-foreground">JPG, PNG or WEBP, up to 10 MB. A clear side view works best.</p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Button variant="ocean" onClick={() => inputRef.current?.click()}>
-              <Upload className="size-4" /> Upload Image
+              <Upload className="size-4" /> Choose a photo
             </Button>
             <Button variant="glass" onClick={() => inputRef.current?.click()}>
-              <Camera className="size-4" /> Camera Capture
+              <Camera className="size-4" /> Use camera
             </Button>
           </div>
           <label className="mt-6 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
@@ -385,7 +387,14 @@ function FishIdentification() {
             onChange={(e) => handleFile(e.target.files?.[0])}
           />
         </motion.div>
+          <ModelFacts className="mt-8 px-1" />
+        </HeroSplit>
+      ) : (
+        <div className="mx-auto max-w-7xl px-4 pt-10">
+          <h1 className="display-lg">Fish identification</h1>
+        </div>
       )}
+      <div className="mx-auto max-w-7xl px-4">
 
       {image && !done && (
         <div className="glass mt-8 rounded-[2rem] p-8">
@@ -748,6 +757,7 @@ function FishIdentification() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

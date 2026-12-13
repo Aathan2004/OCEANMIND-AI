@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { identifyFishServerFn } from "@/lib/identify-server";
+import { HeroBand } from "@/components/visual/Hero";
 
 export const Route = createFileRoute("/species-compare")({
   head: () => ({
@@ -294,18 +295,13 @@ function SpeciesCompare() {
   const bothDone = fishA.done && fishB.done;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-12 pb-16">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold sm:text-4xl">Species Comparison</h1>
-          <p className="mt-3 max-w-xl text-muted-foreground">
-            Upload two fish images for a side-by-side AI analysis and species attribute comparison.
-          </p>
-        </div>
-        <Badge className="bg-ocean-cyan/20 text-ocean-cyan">
-          <ArrowLeftRight className="size-3 mr-1" /> Dual Analysis
-        </Badge>
-      </div>
+    <div className="pb-16">
+      <HeroBand
+        photo="reef"
+        title="Species compare"
+        lede="Upload two fish photographs to identify both and set their species attributes side by side."
+      />
+      <div className="mx-auto max-w-7xl px-4">
 
       {/* Upload slots */}
       <div className="mt-8 grid gap-6 md:grid-cols-2">
@@ -424,6 +420,7 @@ function SpeciesCompare() {
           <span className="text-sm">Identifying species…</span>
         </div>
       )}
+      </div>
     </div>
   );
 }
