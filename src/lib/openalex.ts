@@ -55,8 +55,14 @@ export async function searchPapers(
   if (opts.oaOnly) filters.push("is_oa:true");
   const sort =
     opts.sort === "cited" ? "cited_by_count:desc" : opts.sort === "recent" ? "publication_date:desc" : "relevance_score:desc";
+  // Relevance ranking needs `search=`; for citation/date sorting, restrict matching to
+  // title + abstract so loosely related (full-text) hits don't dominate.
+  const searchPart =
+    sort === "relevance_score:desc"
+      ? `search=${encodeURIComponent(query)}&filter=${filters.join(",")}`
+      : `filter=${[...filters, `title_and_abstract.search:${encodeURIComponent(query.replace(/[,:]/g, " "))}`].join(",")}`;
   const url =
-    `https://api.openalex.org/works?search=${encodeURIComponent(query)}&filter=${filters.join(",")}` +
+    `https://api.openalex.org/works?${searchPart}` +
     `&sort=${sort}&per_page=15&page=${page}&mailto=aquaintel@users.noreply.github.com`;
   const base: PaperSearch = { query, total: 0, page, results: [], fetchedAt: new Date().toISOString() };
   try {
