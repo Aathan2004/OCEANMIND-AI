@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { paperSearchServerFn, type PaperSearch } from "@/lib/openalex-server";
+import { searchPapers, type PaperSearch } from "@/lib/openalex";
+import { paperSearchServerFn } from "@/lib/openalex-server";
 
 export const Route = createFileRoute("/research")({
   head: () => ({
@@ -42,7 +43,9 @@ function Research() {
     let stale = false;
     setLoading(true);
     setErr(null);
-    paperSearchServerFn({ data: { q, fromYear, oaOnly, sort, page } })
+    // Query OpenAlex from the browser first; fall back to the server.
+    searchPapers(q, { fromYear, oaOnly, sort, page })
+      .then((d) => (d.error ? paperSearchServerFn({ data: { q, fromYear, oaOnly, sort, page } }) : d))
       .then((d) => !stale && setData(d as PaperSearch))
       .catch((e: Error) => !stale && setErr(e.message))
       .finally(() => !stale && setLoading(false));
