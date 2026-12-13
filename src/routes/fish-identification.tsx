@@ -28,6 +28,7 @@ import { downloadFishReport } from "@/lib/report-generator";
 import { getOpenRouterApiKey } from "@/lib/openrouter-api";
 import { HeroSplit } from "@/components/visual/Hero";
 import { ModelFacts } from "@/components/visual/ModelFacts";
+import { recordLocalActivity } from "@/lib/local-activity";
 
 export const Route = createFileRoute("/fish-identification")({
   head: () => ({
@@ -227,6 +228,17 @@ function FishIdentification() {
       }
 
       setResult(data);
+      if (data.success && data.prediction) {
+        recordLocalActivity({
+          kind: "fish",
+          at: new Date().toISOString(),
+          species: data.prediction.common_name,
+          scientific: data.prediction.scientific_name,
+          confidence: data.prediction.confidence,
+          identified: data.identified !== false,
+          located: attachLocation,
+        });
+      }
       setStage(3); // Mark completed
     } catch (err: unknown) {
       console.error("Identification error:", err);

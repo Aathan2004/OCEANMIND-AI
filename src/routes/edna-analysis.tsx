@@ -17,6 +17,7 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 import { analyzeEdnaServerFn, ednaLibraryServerFn } from "@/lib/edna-server";
 import { PageBackdrop } from "@/components/visual/Hero";
+import { recordLocalActivity } from "@/lib/local-activity";
 
 export const Route = createFileRoute("/edna-analysis")({
   head: () => ({
@@ -142,6 +143,16 @@ function EdnaAnalysis() {
     try {
       const r = (await analyzeEdnaServerFn({ data: fd })) as Analysis;
       setResult(r);
+      if (r.success && r.results?.length) {
+        const first = r.results[0]!;
+        recordLocalActivity({
+          kind: "edna",
+          at: new Date().toISOString(),
+          sequences: r.results.length,
+          verdict: first.verdict,
+          bestMatch: first.best_match?.species ?? null,
+        });
+      }
     } catch (e: unknown) {
       setResult({ success: false, error: e instanceof Error ? e.message : String(e) });
     } finally {

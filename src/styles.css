@@ -513,3 +513,30 @@ h2 {
 .light .caustics {
   display: none;
 }
+
+/* Dashboard station map: imagery follows the theme's photo treatment */
+.station-map {
+  background: var(--background);
+}
+.station-map .station-tiles {
+  filter: var(--photo-filter);
+}
+.station-map .leaflet-control-attribution {
+  background: color-mix(in oklab, var(--background) 75%, transparent);
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+.station-map .leaflet-control-attribution a {
+  color: var(--ocean-cyan);
+}
+.station-map .leaflet-bar a {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border-color: var(--border);
+}
+.leaflet-tooltip {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}

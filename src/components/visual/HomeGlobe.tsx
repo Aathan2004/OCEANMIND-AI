@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { loadCesium } from "@/lib/cesium-loader";
 import { EARTH_MODES, gibsUrl, defaultGibsDate } from "@/lib/earth-layers";
-import { globalStationsServerFn, type GlobalStation } from "@/lib/noaa-global-server";
+import type { GlobalStation } from "@/lib/noaa-global-server";
+import { getStationsOnce } from "@/lib/stations-client";
 
 /**
  * Light, interactive globe for the home page: NASA Blue Marble with every NOAA buoy and
@@ -31,7 +32,7 @@ export function HomeGlobe({ onStations }: { onStations?: (n: number | null) => v
 
     const start = () => {
       setState("loading");
-      Promise.all([loadCesium(), globalStationsServerFn().catch(() => null)])
+      Promise.all([loadCesium(), getStationsOnce()])
         .then(([Cesium, stations]) => {
           if (stopped || !host.current) return;
           report.current?.(stations ? (stations as GlobalStation[]).length : null);
