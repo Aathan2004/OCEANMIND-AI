@@ -18,7 +18,7 @@ const links = [
 
 const moreLinks = [
   { to: "/species-compare", label: "Species Compare" },
-  { to: "/population-trends", label: "Population Trends (sample)" },
+  { to: "/population-trends", label: "Occurrence Trends (GBIF)" },
   { to: "/research", label: "Research Library (sample)" },
 ] as const;
 
