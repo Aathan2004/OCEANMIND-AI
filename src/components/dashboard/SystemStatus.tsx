@@ -61,7 +61,7 @@ export function SystemStatus({
                   <span className="text-sm">{r.name}</span>
                   <span className="text-xs text-muted-foreground">
                     {STATE_LABEL[r.state]}
-                    {r.ms != null ? ` · ${(r.ms / 1000).toFixed(1)} s` : ""}
+                    {r.ms != null ? ` · ${r.ms < 1000 ? `${r.ms} ms` : `${(r.ms / 1000).toFixed(1)} s`}` : ""}
                   </span>
                 </span>
                 <span className="block text-xs text-muted-foreground">{r.detail}</span>

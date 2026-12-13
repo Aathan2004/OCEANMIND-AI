@@ -58,6 +58,8 @@ export function StationMap({ stations }: { stations: GlobalStation[] | null | un
         preferCanvas: true,
         attributionControl: true,
         scrollWheelZoom: false,
+        // On touch screens one-finger drags should scroll the page, not pan the map
+        dragging: !window.matchMedia("(pointer: coarse)").matches,
       });
       const spec = EARTH_MODES[0]!.layers[0]!;
       L.tileLayer(gibsUrl(spec, defaultGibsDate()), {
@@ -144,7 +146,7 @@ export function StationMap({ stations }: { stations: GlobalStation[] | null | un
               The NOAA station lists could not be loaded right now. No stations are drawn rather than an old or invented set.
             </div>
           )}
-          <div className="absolute left-3 top-3 z-[500] flex gap-1 rounded-full bg-background/80 p-1 text-xs backdrop-blur">
+          <div className="absolute right-3 top-3 z-[500] flex gap-1 rounded-full bg-background/80 p-1 text-xs backdrop-blur">
             {(["all", "NDBC", "CO-OPS"] as const).map((f) => (
               <button
                 key={f}

@@ -38,7 +38,12 @@ export function ResearchDiscovery({ onOpenAlex }: { onOpenAlex?: (s: OpenAlexSta
         onOpenAlex?.(s.error ? "unavailable" : "degraded");
         return s;
       })
-      .then((d) => !stale && setPapers(d.error ? "error" : d))
+      .then((d) => {
+        if (stale) return;
+        // OpenAlex sometimes lists works with announced future publication dates; show only published ones.
+        const today = new Date().toISOString().slice(0, 10);
+        setPapers(d.error ? "error" : { ...d, results: d.results.filter((p) => !p.date || p.date <= today) });
+      })
       .catch(() => {
         onOpenAlex?.("unavailable");
         if (!stale) setPapers("error");

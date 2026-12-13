@@ -1,6 +1,6 @@
 import { ArrowUp, Radio, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { Area, AreaChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { chartTheme, fmtTime, KindBadge, SectionHead, Skeleton } from "@/components/dashboard/common";
 import { OCEAN_LOCATIONS, type MarineConditions, type OceanLocation } from "@/lib/marine-live";
@@ -26,12 +26,12 @@ function compass(deg: number) {
   return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg / 45) % 8];
 }
 
-function Reading({ label, value, unit, dir }: { label: string; value: number | null | undefined; unit: string; dir?: number | null | undefined }) {
+function Reading({ label, value, unit, dir, dp = 1 }: { label: string; value: number | null | undefined; unit: string; dir?: number | null | undefined; dp?: number }) {
   return (
     <div className="min-w-0 border-t border-border/60 pt-3">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 flex items-baseline gap-1.5 font-display text-3xl tabular-nums">
-        {value == null ? <span className="text-xl text-muted-foreground">n/a</span> : value.toFixed(value >= 100 ? 0 : 1)}
+        {value == null ? <span className="text-xl text-muted-foreground">n/a</span> : value.toFixed(value >= 100 ? 0 : dp)}
         {value != null && <span className="font-sans text-sm text-muted-foreground">{unit}</span>}
         {dir != null && (
           <span className="ml-auto inline-flex items-center gap-1 font-sans text-xs text-muted-foreground" title={`From ${Math.round(dir)}°`}>
@@ -115,6 +115,15 @@ export function LiveOcean({
     };
   }, [nearest, stations]);
 
+  const closestListed = useMemo(
+    () =>
+      (stations ?? [])
+        .filter((s) => s.source === "NDBC" && s.met)
+        .map((s) => ({ st: s, d: km(location, s) }))
+        .sort((a, b) => a.d - b.d)[0] ?? null,
+    [stations, location],
+  );
+
   const series = (cond?.forecast ?? []).map((f) => ({
     t: new Date(f.time).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }),
     wave: f.waveHeight,
@@ -195,10 +204,10 @@ export function LiveOcean({
                     ))
                   : [
                       <Reading key="sst" label="Sea surface temperature" value={sst?.value} unit="°C" />,
-                      <Reading key="wave" label="Wave height" value={wave?.value} unit="m" dir={waveDir?.value} />,
+                      <Reading key="wave" label="Wave height" value={wave?.value} unit="m" dir={waveDir?.value} dp={2} />,
                       <Reading key="per" label="Wave period" value={period?.value} unit="s" />,
                       <Reading key="wind" label="Wind speed" value={wind?.value} unit="km/h" dir={windDir?.value} />,
-                      <Reading key="swell" label="Swell height" value={swell?.value} unit="m" />,
+                      <Reading key="swell" label="Swell height" value={swell?.value} unit="m" dp={2} />,
                       <Reading key="air" label="Air temperature" value={air?.value} unit="°C" />,
                     ]}
               </div>
@@ -220,7 +229,7 @@ export function LiveOcean({
                     <Skeleton className="h-full w-full" />
                   ) : series.length ? (
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={series} margin={{ top: 6, right: 4, bottom: 0, left: -18 }}>
+                      <ComposedChart data={series} margin={{ top: 6, right: 0, bottom: 0, left: -6 }}>
                         <defs>
                           <linearGradient id="waveFill" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor="var(--ocean-cyan)" stopOpacity={0.35} />
@@ -229,12 +238,12 @@ export function LiveOcean({
                         </defs>
                         <CartesianGrid stroke={chartTheme.grid} vertical={false} />
                         <XAxis dataKey="t" tick={{ fill: chartTheme.axis, fontSize: 10 }} interval={5} tickLine={false} axisLine={false} />
-                        <YAxis yAxisId="w" tick={{ fill: chartTheme.axis, fontSize: 10 }} tickLine={false} axisLine={false} width={44} domain={["auto", "auto"]} />
-                        <YAxis yAxisId="s" orientation="right" hide domain={["auto", "auto"]} />
+                        <YAxis yAxisId="w" tick={{ fill: chartTheme.axis, fontSize: 10 }} tickLine={false} axisLine={false} width={40} domain={["auto", "auto"]} tickFormatter={(v: number) => v.toFixed(2)} />
+                        <YAxis yAxisId="s" orientation="right" tick={{ fill: chartTheme.axis, fontSize: 10 }} tickLine={false} axisLine={false} width={34} domain={["auto", "auto"]} tickFormatter={(v: number) => v.toFixed(1)} />
                         <Tooltip {...chartTheme.tooltip} />
                         <Area yAxisId="w" type="monotone" dataKey="wave" name="Wave height (m)" stroke="var(--ocean-cyan)" fill="url(#waveFill)" strokeWidth={2} isAnimationActive={false} connectNulls />
                         <Line yAxisId="s" type="monotone" dataKey="sst" name="Sea surface temp (°C)" stroke="var(--chart-4)" strokeWidth={1.5} dot={false} isAnimationActive={false} connectNulls />
-                      </AreaChart>
+                      </ComposedChart>
                     </ResponsiveContainer>
                   ) : (
                     <p className="grid h-full place-items-center text-sm text-muted-foreground">No hourly forecast returned for this point.</p>
@@ -268,6 +277,12 @@ export function LiveOcean({
                 No NOAA buoy with weather sensors within 1,000 km of {location.name} has reported in the last 24 hours, so there
                 is no measurement to compare with here.
               </p>
+              {closestListed && (
+                <p className="mt-3">
+                  Closest listed NDBC buoy with weather sensors: {closestListed.st.name || closestListed.st.id} ({closestListed.st.id}),{" "}
+                  {Math.round(closestListed.d).toLocaleString()} km away.
+                </p>
+              )}
               <p className="mt-3">The values on the left are model analysis only.</p>
             </div>
           ) : (

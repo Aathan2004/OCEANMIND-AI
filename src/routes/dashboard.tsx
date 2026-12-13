@@ -144,7 +144,7 @@ function Dashboard() {
               <span className={`size-2 rounded-full ${summary.dot}`} aria-hidden="true" />
               {summary.text}
             </a>
-            <h1 className="display-xl mt-5 max-w-[14ch]">Ocean Intelligence Command Centre</h1>
+            <h1 className="display-xl mt-5 max-w-[18ch] text-balance">Ocean Intelligence Command Centre</h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed sm:text-lg" style={{ color: "var(--hero-muted)" }}>
               Live sea conditions from ocean models and NOAA buoys, fish identification from photographs, DNA barcode matching,
               and the research behind them, with the source of every number shown.

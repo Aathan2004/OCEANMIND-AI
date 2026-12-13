@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Fish, Menu, Moon, Sun, User, Waves, X } from "lucide-react";
+import { Bot, Dna, Fish, LayoutDashboard, Menu, Moon, ScanSearch, Sun, User, Waves, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -116,13 +116,14 @@ export function Navbar() {
 export function MobileTabBar() {
   const items = [
     { to: "/", label: "Home", icon: Waves },
-    { to: "/fish-identification", label: "Identify", icon: Fish },
-    { to: "/edna-analysis", label: "eDNA", icon: Waves },
-    { to: "/marine-ai", label: "AI", icon: User },
+    { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { to: "/fish-identification", label: "Identify", icon: ScanSearch },
+    { to: "/edna-analysis", label: "eDNA", icon: Dna },
+    { to: "/marine-ai", label: "AI", icon: Bot },
   ] as const;
 
   return (
-    <nav className="glass fixed inset-x-3 bottom-3 z-50 grid grid-cols-4 rounded-2xl p-1 sm:hidden">
+    <nav aria-label="Primary" className="glass-panel fixed inset-x-3 bottom-3 z-50 grid grid-cols-5 rounded-2xl p-1 sm:hidden">
       {items.map((i) => (
         <Link
           key={i.label}
