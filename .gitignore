@@ -1,0 +1,57 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+.output
+.vinxi
+.tanstack/**
+.nitro
+*.local
+.env
+.env.*.local
+
+# Wrangler / Cloudflare
+.wrangler/
+.dev.vars
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Python / Virtual Environments
+venv/
+.venv/
+ml-py/venv/
+ml-py/dataset/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+
+# AquaIntel runtime data (identification history)
+.data/
+
+# ML artefacts that must not be committed
+ml-py/models/candidate/
+ml-py/models/backups/
+ml-py/dataset/
+*.pt
+ml-py/field_tests/**
+!ml-py/field_tests/README.md

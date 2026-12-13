@@ -1,0 +1,147 @@
+{
+  "model_version": "v1.1-215sp-30ep",
+  "split": "test",
+  "test_images": 4789,
+  "species_evaluated": 215,
+  "top1_accuracy_percent": 71.33,
+  "top5_accuracy_percent": 88.01,
+  "macro_precision_percent": 71.53,
+  "macro_recall_percent": 70.74,
+  "macro_f1_percent": 70.57,
+  "expected_calibration_error": 0.0144,
+  "threshold_analysis": [
+    {
+      "threshold": 0.3,
+      "coverage_percent": 87.83,
+      "accuracy_of_accepted_percent": 78.22
+    },
+    {
+      "threshold": 0.4,
+      "coverage_percent": 80.27,
+      "accuracy_of_accepted_percent": 82.13
+    },
+    {
+      "threshold": 0.5,
+      "coverage_percent": 71.81,
+      "accuracy_of_accepted_percent": 86.04
+    },
+    {
+      "threshold": 0.6,
+      "coverage_percent": 64.06,
+      "accuracy_of_accepted_percent": 89.86
+    },
+    {
+      "threshold": 0.7,
+      "coverage_percent": 57.36,
+      "accuracy_of_accepted_percent": 92.86
+    },
+    {
+      "threshold": 0.8,
+      "coverage_percent": 49.84,
+      "accuracy_of_accepted_percent": 94.97
+    },
+    {
+      "threshold": 0.9,
+      "coverage_percent": 37.9,
+      "accuracy_of_accepted_percent": 97.47
+    }
+  ],
+  "top_confusions": [
+    {
+      "true": "Carcharhinus_Galapagensis",
+      "predicted": "Carcharhinus_Falciformis",
+      "count": 6
+    },
+    {
+      "true": "Halichoeres_Nebulosus",
+      "predicted": "Halichoeres_Margaritaceus",
+      "count": 5
+    },
+    {
+      "true": "Hologymnosus_Annulatus",
+      "predicted": "Hologymnosus_Doliatus",
+      "count": 5
+    },
+    {
+      "true": "Plectropomus_Maculatus",
+      "predicted": "Plectropomus_Leopardus",
+      "count": 5
+    },
+    {
+      "true": "Anampses_Meleagrides",
+      "predicted": "Anampses_Melanurus",
+      "count": 4
+    },
+    {
+      "true": "Carcharhinus_Galapagensis",
+      "predicted": "Carcharhinus_Albimarginatus",
+      "count": 4
+    },
+    {
+      "true": "Carcharhinus_Plumbeus",
+      "predicted": "Carcharhinus_Sorrah",
+      "count": 4
+    },
+    {
+      "true": "Gnathanodon_Speciosus",
+      "predicted": "Pseudocaranx_Dentex",
+      "count": 4
+    },
+    {
+      "true": "Halichoeres_Argus",
+      "predicted": "Halichoeres_Margaritaceus",
+      "count": 4
+    },
+    {
+      "true": "Lutjanus_Lutjanus",
+      "predicted": "Lutjanus_Vitta",
+      "count": 4
+    },
+    {
+      "true": "Notolabrus_Fucicola",
+      "predicted": "Notolabrus_Tetricus",
+      "count": 4
+    },
+    {
+      "true": "Acanthaluteres_Brownii",
+      "predicted": "Meuschenia_Freycineti",
+      "count": 3
+    },
+    {
+      "true": "Acanthopagrus_Australis",
+      "predicted": "Rhabdosargus_Sarba",
+      "count": 3
+    },
+    {
+      "true": "Acanthopagrus_Latus",
+      "predicted": "Lethrinus_Nebulosus",
+      "count": 3
+    },
+    {
+      "true": "Achoerodus_Gouldii",
+      "predicted": "Lutjanus_Lemniscatus",
+      "count": 3
+    }
+  ],
+  "worst_species_by_f1": [
+    "Lutjanus_Semicinctus_Quoy",
+    "Pseudocaranx_Dentex",
+    "Netuma_Thalassina",
+    "Sardinops_Sagax",
+    "Lethrinus_Nebulosus",
+    "Carcharhinus_Galapagensis",
+    "Negaprion_Acutidens",
+    "Halichoeres_Nebulosus",
+    "Plectropomus_Leopardus",
+    "Notolabrus_Tetricus",
+    "Acanthaluteres_Brownii",
+    "Auxis_Thazard",
+    "Carcharhinus_Obscurus",
+    "Meuschenia_Freycineti",
+    "Lutjanus_Lemniscatus"
+  ],
+  "preprocessing": "resize256_centercrop224",
+  "temperature": 0.9562431573867798,
+  "device": "cpu",
+  "seconds": 134.2
+}

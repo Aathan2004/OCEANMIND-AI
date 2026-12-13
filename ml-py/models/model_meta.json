@@ -1,0 +1,29 @@
+{
+  "model_version": "v1.1-215sp-30ep",
+  "architecture": "efficientnet_b0",
+  "preprocessing": "resize256_centercrop224",
+  "num_outputs": 215,
+  "temperature": 0.9562431573867798,
+  "excluded_labels": [],
+  "training": {
+    "source": "Retrained Sept 2026 (Aathan2004/OCEANMIND-AI commit d5a8328) on the 215 classes that have images; dataset built from GBIF occurrence photos (training/build_dataset_gbif.py)",
+    "epochs": 30,
+    "best_epoch": 28,
+    "backbone": "two-phase fine-tuning (head, then full network)",
+    "imbalance_strategy": "weighted_sampler",
+    "train_images": 22296,
+    "val_images": 4789,
+    "best_val_accuracy_percent": 70.29,
+    "temperature_calibration": 0.9562,
+    "device": "mps"
+  },
+  "test_evaluation": {
+    "split": "test",
+    "test_images": 4789,
+    "species_evaluated": 215,
+    "top1_accuracy_percent": 71.33,
+    "top5_accuracy_percent": 88.01,
+    "macro_f1_percent": 70.57,
+    "expected_calibration_error": 0.0144
+  }
+}
