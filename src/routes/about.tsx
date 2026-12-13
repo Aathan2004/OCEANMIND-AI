@@ -24,40 +24,52 @@ const modules = [
   {
     icon: Dna,
     title: "eDNA Molecular Analysis (prototype)",
-    body: "Validates FASTA DNA, computes length and GC content, screens references with 8-mers and aligns the best candidates with Smith-Waterman to report % identity and coverage against a COI barcode library downloaded from NCBI GenBank.",
+    body: "Validates FASTA DNA, computes length and GC content, screens references with 8-mers and aligns the best candidates with Smith-Waterman to report % identity and coverage. The deployed reference library is currently a small SYNTHETIC test set for verifying the software; real NCBI GenBank COI references are a planned, approval-gated upgrade.",
   },
   {
     icon: Bot,
     title: "Marine AI Assistant",
-    body: "Retrieval-augmented answers: the question is matched (BM25) against the project's species data, model class list, NOAA station list and documentation; the top passages are given to the LLM and shown as sources.",
+    body: "Research Copilot: an LLM (OpenRouter) that can only answer with numbers from server-side tools — Open-Meteo marine data, NOAA buoys, GBIF species records, the model's measured evaluation and AquaIntel's own documentation (BM25) — and cites each source. Without an AI key it still returns the retrieved data.",
   },
   {
     icon: Waves,
     title: "Ocean Intelligence",
-    body: "Live NOAA CO-OPS observations — water and air temperature, wind, pressure and water level — with hourly trends and rule-based alerts. Products a station does not measure are shown as N/A.",
+    body: "Worldwide: Open-Meteo model analysis and 7-day forecasts (sea-surface temperature, waves, swell, currents, wind) for any point, plus real in-situ observations from the nearest NOAA NDBC buoy that is reporting. Detailed NOAA CO-OPS tide-station data for US waters with hourly trends and rule-based alerts.",
   },
   {
     icon: MapPin,
     title: "Marine Sightings Map",
-    body: "Leaflet map of identifications saved with the user's permission to share location, filterable by species and place. Demonstration records are marked separately.",
+    body: "Map of real identifications saved with the user's permission to share location, filterable by species and place. Records are stored permanently in Cloudflare KV; there are no demonstration records.",
   },
   {
     icon: BarChart3,
     title: "Analytics",
-    body: "Species distribution, confidence distribution, engine usage, daily activity and NOAA temperature trends, with CSV export.",
+    body: "Measured model performance (top-1/top-5/macro-F1/calibration on the held-out test set) plus species, confidence, engine and daily-activity charts computed from stored real identifications, with CSV export.",
+  },
+  {
+    icon: Waves,
+    title: "3D Earth Explorer",
+    body: "CesiumJS globe with NASA GIBS satellite, night-lights and sea-surface-temperature imagery, GEBCO bathymetry, real-sun day/night lighting, 1,600+ NOAA buoy and tide stations, and live marine data for any clicked point.",
+  },
+  {
+    icon: BarChart3,
+    title: "Occurrence Trends & Research Library",
+    body: "Yearly GBIF occurrence records per species and country (records, not population estimates) and a search of real scholarly papers from OpenAlex with DOIs and source links.",
   },
 ];
 
 const stack = [
-  ["Frontend", "React 19, TypeScript, TanStack Start/Router, Tailwind CSS, Recharts, Leaflet"],
+  ["Frontend", "React 19, TypeScript, TanStack Start/Router, Tailwind CSS, Recharts, Leaflet, CesiumJS"],
+  ["Hosting", "Cloudflare Workers (website, server functions, KV storage) · Render (ML service, Docker)"],
   ["Model service", "Python, PyTorch, torchvision EfficientNet-B0, FastAPI, Uvicorn"],
   ["Explainability", "Grad-CAM on the last convolutional block (features[-1])"],
   [
     "Molecular",
     "FASTA parsing, k-mer screening, Smith-Waterman local alignment; NCBI E-utilities for COI references",
   ],
-  ["AI assistant", "OpenRouter (DeepSeek) with BM25 retrieval over project data"],
-  ["Ocean data", "NOAA CO-OPS Tides & Currents API, NOAA NCEI CDO (optional token)"],
+  ["AI assistant", "OpenRouter tool-calling Copilot (DeepSeek, fallback model) with server-side tools and BM25 retrieval"],
+  ["Ocean & Earth data", "Open-Meteo Marine/Forecast (model), NOAA NDBC + CO-OPS (in-situ), NASA GIBS, GEBCO"],
+  ["Biodiversity & literature", "GBIF occurrence API, OpenAlex scholarly index"],
 ];
 
 function About() {
@@ -115,20 +127,24 @@ function About() {
           those answers are correct; the rest are rejected instead of guessed.
         </li>
         <li>
-          Species profiles marked "generic" or "genus-level" are placeholders until a curated
-          profile is added; the vision-model fallback's details are unverified.
+          Species profiles marked "generic" or "genus-level" are templates until a curated profile is
+          added. When the AI vision fallback identifies a fish, its confidence is the vision model's own
+          estimate, not a measured accuracy.
         </li>
         <li>
-          The eDNA module is a demonstration prototype — a similarity search against a small
-          reference library, not a validated molecular identification.
+          The eDNA pipeline is verified on a synthetic test library; it cannot identify real species
+          until real COI reference barcodes are loaded.
         </li>
         <li>
-          Population-trend and research-library pages use illustrative sample data and are labelled
-          as such.
+          Open-Meteo values are model analyses and forecasts, not measurements. NOAA values are real
+          in-situ observations but only where buoys or stations exist and are reporting.
         </li>
         <li>
-          Sightings are stored only when the user chooses to share location; demonstration records
-          are always labelled.
+          GBIF counts are occurrence records, which reflect sampling effort, not population size.
+        </li>
+        <li>
+          Sightings are stored only when the user chooses to share location. All stored records are
+          real identifications.
         </li>
       </ul>
     </div>
