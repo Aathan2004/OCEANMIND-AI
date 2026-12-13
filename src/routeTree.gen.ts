@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AnalyticsRouteImport } from './routes/analytics'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as EarthExplorerRouteImport } from './routes/earth-explorer'
 import { Route as EdnaAnalysisRouteImport } from './routes/edna-analysis'
 import { Route as FishIdentificationRouteImport } from './routes/fish-identification'
 import { Route as MarineAiRouteImport } from './routes/marine-ai'
@@ -40,6 +41,11 @@ const AnalyticsRoute = AnalyticsRouteImport.update({
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EarthExplorerRoute = EarthExplorerRouteImport.update({
+  id: '/earth-explorer',
+  path: '/earth-explorer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EdnaAnalysisRoute = EdnaAnalysisRouteImport.update({
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/analytics': typeof AnalyticsRoute
   '/dashboard': typeof DashboardRoute
+  '/earth-explorer': typeof EarthExplorerRoute
   '/edna-analysis': typeof EdnaAnalysisRoute
   '/fish-identification': typeof FishIdentificationRoute
   '/marine-ai': typeof MarineAiRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/analytics': typeof AnalyticsRoute
   '/dashboard': typeof DashboardRoute
+  '/earth-explorer': typeof EarthExplorerRoute
   '/edna-analysis': typeof EdnaAnalysisRoute
   '/fish-identification': typeof FishIdentificationRoute
   '/marine-ai': typeof MarineAiRoute
@@ -117,6 +125,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/analytics': typeof AnalyticsRoute
   '/dashboard': typeof DashboardRoute
+  '/earth-explorer': typeof EarthExplorerRoute
   '/edna-analysis': typeof EdnaAnalysisRoute
   '/fish-identification': typeof FishIdentificationRoute
   '/marine-ai': typeof MarineAiRoute
@@ -133,6 +142,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/analytics'
     | '/dashboard'
+    | '/earth-explorer'
     | '/edna-analysis'
     | '/fish-identification'
     | '/marine-ai'
@@ -147,6 +157,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/analytics'
     | '/dashboard'
+    | '/earth-explorer'
     | '/edna-analysis'
     | '/fish-identification'
     | '/marine-ai'
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/analytics'
     | '/dashboard'
+    | '/earth-explorer'
     | '/edna-analysis'
     | '/fish-identification'
     | '/marine-ai'
@@ -176,6 +188,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AnalyticsRoute: typeof AnalyticsRoute
   DashboardRoute: typeof DashboardRoute
+  EarthExplorerRoute: typeof EarthExplorerRoute
   EdnaAnalysisRoute: typeof EdnaAnalysisRoute
   FishIdentificationRoute: typeof FishIdentificationRoute
   MarineAiRoute: typeof MarineAiRoute
@@ -214,6 +227,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/earth-explorer': {
+      id: '/earth-explorer'
+      path: '/earth-explorer'
+      fullPath: '/earth-explorer'
+      preLoaderRoute: typeof EarthExplorerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/edna-analysis': {
@@ -280,6 +300,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AnalyticsRoute: AnalyticsRoute,
   DashboardRoute: DashboardRoute,
+  EarthExplorerRoute: EarthExplorerRoute,
   EdnaAnalysisRoute: EdnaAnalysisRoute,
   FishIdentificationRoute: FishIdentificationRoute,
   MarineAiRoute: MarineAiRoute,

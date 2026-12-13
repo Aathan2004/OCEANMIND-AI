@@ -10,6 +10,7 @@ const links = [
   { to: "/edna-analysis", label: "eDNA" },
   { to: "/marine-ai", label: "Marine AI" },
   { to: "/ocean-dashboard", label: "Ocean" },
+  { to: "/earth-explorer", label: "3D Earth" },
   { to: "/sightings-map", label: "Sightings" },
   { to: "/analytics", label: "Analytics" },
   { to: "/about", label: "About" },
