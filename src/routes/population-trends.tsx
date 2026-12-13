@@ -65,12 +65,16 @@ function PopulationTrends() {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
+    let stale = false; // ignore answers to superseded requests
     setLoading(true);
     setErr(null);
     gbifTrendServerFn({ data: { name, country: country || null } })
-      .then((d) => setData(d as GbifTrend))
-      .catch((e: Error) => setErr(e.message))
-      .finally(() => setLoading(false));
+      .then((d) => !stale && setData(d as GbifTrend))
+      .catch((e: Error) => !stale && setErr(e.message))
+      .finally(() => !stale && setLoading(false));
+    return () => {
+      stale = true;
+    };
   }, [name, country]);
 
   const thisYear = new Date().getUTCFullYear();
