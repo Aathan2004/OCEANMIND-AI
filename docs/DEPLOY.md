@@ -34,3 +34,13 @@ Render service `aquaintel-ml`:
 - On Cloudflare, identification history is kept in memory and resets when the Worker restarts.
   The labelled demo records always show.
 - `.env` stays on your own computer and is git-ignored.
+
+## Staging (AquaIntel 3.0 development)
+
+- Branch: `aquaintel-3.0-dev` → Cloudflare Worker `aquaintel-staging`
+  (https://aquaintel-staging.aathancapt.workers.dev), deploy command
+  `npx wrangler deploy --name aquaintel-staging`.
+- Production (`aquaintel`) only deploys `phase2-model-upgrade`. Merge dev → production only after approval.
+- Optional: `VITE_CESIUM_ION_TOKEN` (build variable) enables Cesium World Terrain and World Bathymetry
+  in the 3D Earth Explorer. Without it the globe uses a smooth ellipsoid with relief-shaded imagery.
+- Optional: `COPILOT_MODELS` (comma list of OpenRouter model ids; first = default, rest = fallbacks).
