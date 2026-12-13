@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Globe2, Loader2, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -236,13 +236,14 @@ export function WorldOceanPanel() {
                 NOAA station page
               </a>
             </p>
-            <div className="mt-2 h-48">
+            <div className="mt-2 h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={hist!.points}>
                   <CartesianGrid stroke="var(--border)" vertical={false} />
                   <XAxis dataKey="time" tickFormatter={tickTime} tick={{ fontSize: 10 }} minTickGap={40} />
                   <YAxis tick={{ fontSize: 10 }} width={36} />
                   <Tooltip labelFormatter={(t) => new Date(String(t)).toUTCString()} contentStyle={{ background: "var(--card)", border: "1px solid var(--border)" }} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
                   <Line type="monotone" dataKey="waterTemp" name="Water temp (°C)" stroke="#f97316" dot={false} connectNulls />
                   <Line type="monotone" dataKey="waveHeight" name="Wave height (m)" stroke="#38bdf8" dot={false} connectNulls />
                   <Line type="monotone" dataKey="windSpeed" name="Wind (m/s)" stroke="#a78bfa" dot={false} connectNulls />
