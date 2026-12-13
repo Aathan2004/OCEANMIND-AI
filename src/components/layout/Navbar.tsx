@@ -19,7 +19,7 @@ const links = [
 const moreLinks = [
   { to: "/species-compare", label: "Species Compare" },
   { to: "/population-trends", label: "Occurrence Trends (GBIF)" },
-  { to: "/research", label: "Research Library (sample)" },
+  { to: "/research", label: "Research Library (OpenAlex)" },
 ] as const;
 
 export function Navbar() {
