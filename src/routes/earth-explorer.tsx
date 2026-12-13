@@ -159,6 +159,7 @@ function EarthExplorer() {
           requestRenderMode: false,
         });
         viewerRef.current = viewer;
+        (window as any).__aquaViewer = viewer; // diagnostics only
         const scene = viewer.scene;
         scene.globe.enableLighting = true;
         scene.globe.showGroundAtmosphere = true;
@@ -390,6 +391,7 @@ function EarthExplorer() {
     setRotate(false);
     v.camera.flyTo({
       destination: Cesium.Cartesian3.fromDegrees(lon, lat, alt),
+      orientation: { heading: 0, pitch: Cesium.Math.toRadians(-90), roll: 0 },
       duration: 2.5,
     });
   }, []);
