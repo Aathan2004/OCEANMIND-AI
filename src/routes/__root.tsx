@@ -12,7 +12,9 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Footer } from "@/components/layout/Footer";
-import { MobileTabBar, Navbar } from "@/components/layout/Navbar";
+import { AppShell } from "@/components/layout/AppShell";
+import { MobileTabBar } from "@/components/layout/Navbar";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme";
 import { OceanBackground } from "@/components/ocean/OceanBackground";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -122,8 +124,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
@@ -140,12 +143,11 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <OceanBackground />
-      <Navbar />
-      <main className="min-h-screen">
+      <AppShell>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
-      </main>
-      <Footer />
+        <Footer />
+      </AppShell>
       <MobileTabBar />
       <Toaster />
     </QueryClientProvider>
