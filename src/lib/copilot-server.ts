@@ -503,7 +503,7 @@ export const copilotServerFn = createServerFn({ method: "POST" })
       return {
         success: true,
         model: "none (data tools only — no AI key configured)",
-        content: `**Live model data [S1]** (Open-Meteo analysis for the current hour — not in-situ measurements):\n\n${header}\n${rows}\n\n_No AI key is configured, so this shows the retrieved data without an AI explanation._`,
+        content: `**Live model data [S1]** (Open-Meteo analysis for the current hour — not in-situ measurements):\n\n${header}\n${rows}\n\nNo AI key is configured, so this shows the retrieved data without an AI explanation.`,
         steps,
         sources: ctx.sources,
         actions: ctx.actions,
