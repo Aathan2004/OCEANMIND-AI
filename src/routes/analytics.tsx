@@ -18,6 +18,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { getHistoryServerFn } from "@/lib/identify-server";
+import { modelEvaluationServerFn } from "@/lib/status-server";
 import { NOAA_STATIONS, fetchNoaaOceanConditions, type NoaaOceanData } from "@/lib/noaa-api";
 import type { PredictionHistoryRecord } from "@/lib/prediction-history";
 
@@ -54,11 +55,16 @@ const COLORS = [
 
 function Analytics() {
   const [history, setHistory] = useState<PredictionHistoryRecord[] | null>(null);
-  const [includeDemo, setIncludeDemo] = useState(false);
   const [stationId, setStationId] = useState(NOAA_STATIONS[0]!.id);
   const [ocean, setOcean] = useState<NoaaOceanData | null>(null);
   const [oceanLoading, setOceanLoading] = useState(false);
 
+  const [evalData, setEvalData] = useState<Awaited<ReturnType<typeof modelEvaluationServerFn>> | undefined>(undefined);
+  useEffect(() => {
+    modelEvaluationServerFn()
+      .then((e) => setEvalData(e))
+      .catch(() => setEvalData(null));
+  }, []);
   useEffect(() => {
     getHistoryServerFn()
       .then((h) => setHistory(h as PredictionHistoryRecord[]))
@@ -73,8 +79,8 @@ function Analytics() {
   }, [stationId]);
 
   const rows = useMemo(
-    () => (history ?? []).filter((r) => includeDemo || !r.demo),
-    [history, includeDemo],
+    () => (history ?? []).filter((r) => !r.demo),
+    [history],
   );
   const accepted = rows.filter((r) => r.identified !== false);
 
@@ -123,7 +129,6 @@ function Analytics() {
       "identified",
       "latitude",
       "longitude",
-      "demo",
     ];
     const lines = rows.map((r) =>
       header
@@ -150,15 +155,6 @@ function Analytics() {
           </p>
         </div>
         <div className="flex items-center gap-3 text-sm">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={includeDemo}
-              onChange={(e) => setIncludeDemo(e.target.checked)}
-              className="accent-amber-400"
-            />
-            Include demo records
-          </label>
           <Button variant="glass" size="sm" onClick={exportCsv} disabled={rows.length === 0}>
             <Download className="size-4" /> Export CSV
           </Button>
@@ -181,10 +177,44 @@ function Analytics() {
         ))}
       </div>
 
+      <div className="glass mt-6 rounded-[2rem] p-6">
+        <h3 className="text-sm font-semibold">Fish identification model — measured performance</h3>
+        {evalData === undefined ? (
+          <p className="mt-3 text-sm text-muted-foreground">Loading from the ML service (it may take up to a minute to wake)…</p>
+        ) : evalData === null ? (
+          <p className="mt-3 text-sm text-amber-300">ML service unreachable right now — try again in a minute.</p>
+        ) : (
+          <>
+            <div className="mt-4 grid gap-3 sm:grid-cols-4">
+              {[
+                ["Top-1 accuracy", `${evalData.top1}%`],
+                ["Top-5 accuracy", `${evalData.top5}%`],
+                ["Macro-F1", `${evalData.macroF1}%`],
+                ["Calibration error (ECE)", evalData.ece.toFixed(4)],
+                ["Species", String(evalData.species)],
+                ["Test images", evalData.testImages.toLocaleString()],
+                ["Training images", evalData.trainImages.toLocaleString()],
+                ["Confidence threshold", `${Math.round(evalData.threshold * 100)}%`],
+              ].map(([l, v]) => (
+                <div key={l} className="rounded-2xl border border-border/60 p-3">
+                  <p className="font-display text-xl font-bold tabular-nums">{v}</p>
+                  <p className="text-xs text-muted-foreground">{l}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              {evalData.architecture} {evalData.version} · {evalData.epochs} epochs · best validation accuracy{" "}
+              {evalData.bestVal}%. Measured on a held-out test split never used in training.
+            </p>
+          </>
+        )}
+      </div>
+
       {empty && (
         <p className="glass mt-6 rounded-2xl p-4 text-sm text-muted-foreground">
-          No real identifications yet. Identify a few fish (or tick "Include demo records") to fill
-          these charts.
+          No identifications stored yet. Every fish you identify is now saved permanently and appears
+          here, on the Dashboard and (with location on) on the Sightings map. Model evaluation below is
+          measured on the real 4,789-image test set.
         </p>
       )}
 

@@ -364,7 +364,7 @@ export const identifyFishServerFn = createServerFn({ method: "POST" })
           identified: true,
           engine: "Vision-Language fallback (OpenRouter)",
           confidence_note:
-            "Confidence is self-reported by the vision-language model and is not calibrated.",
+            "Confidence as reported by the AI vision model.",
           prediction: {
             species_id: visionProfile.species_id,
             common_name: visionProfile.common_name,

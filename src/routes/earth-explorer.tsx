@@ -28,7 +28,12 @@ import {
 import { getHistoryServerFn } from "@/lib/identify-server";
 import { OCEAN_LOCATIONS, type MarineConditions, type OceanLocation } from "@/lib/marine-live";
 import { marineConditionsServerFn } from "@/lib/marine-live-server";
-import { NOAA_STATIONS } from "@/lib/noaa-api";
+import {
+  globalStationsServerFn,
+  ndbcObservationServerFn,
+  type GlobalStation,
+  type StationObservation,
+} from "@/lib/noaa-global-server";
 import type { PredictionHistoryRecord } from "@/lib/prediction-history";
 
 type Search = {
@@ -130,6 +135,8 @@ function EarthExplorer() {
   const [condLoading, setCondLoading] = useState(false);
   const [sightings, setSightings] = useState<PredictionHistoryRecord[]>([]);
   const [cursor, setCursor] = useState<string>("");
+  const [stations, setStations] = useState<GlobalStation[]>([]);
+  const [obs, setObs] = useState<Record<string, StationObservation | "loading">>({});
 
   useEffect(() => {
     rotateRef.current = rotate;
@@ -223,30 +230,7 @@ function EarthExplorer() {
           handler.destroy();
         };
 
-        // Markers: NOAA stations (pulsing) and quick locations
-        const pulse = new Cesium.CallbackProperty(
-          () => 7 + 3 * Math.sin(Date.now() / 300),
-          false,
-        );
-        for (const st of NOAA_STATIONS) {
-          viewer.entities.add({
-            position: Cesium.Cartesian3.fromDegrees(st.lon, st.lat),
-            point: {
-              pixelSize: pulse,
-              color: Cesium.Color.fromCssColorString("#22d3ee").withAlpha(0.9),
-              outlineColor: Cesium.Color.WHITE,
-              outlineWidth: 1,
-            },
-            label: {
-              text: `NOAA ${st.name}`,
-              font: "11px sans-serif",
-              pixelOffset: new Cesium.Cartesian2(0, -16),
-              distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 4_000_000),
-              fillColor: Cesium.Color.WHITE,
-              showBackground: true,
-            },
-          });
-        }
+        // Quick locations
         for (const l of OCEAN_LOCATIONS) {
           viewer.entities.add({
             position: Cesium.Cartesian3.fromDegrees(l.lon, l.lat),
@@ -478,6 +462,38 @@ function EarthExplorer() {
     arrowsRef.current.push(marker);
   }, [conditions, selected]);
 
+  // Worldwide NOAA stations (NDBC buoys + CO-OPS tide stations)
+  useEffect(() => {
+    globalStationsServerFn()
+      .then((l) => setStations(l as GlobalStation[]))
+      .catch(() => setStations([]));
+  }, []);
+  useEffect(() => {
+    const v = viewerRef.current;
+    const Cesium = CRef.current;
+    if (!ready || !v || !Cesium || stations.length === 0) return;
+    const pts = v.scene.primitives.add(new Cesium.PointPrimitiveCollection());
+    for (const st of stations) {
+      pts.add({
+        position: Cesium.Cartesian3.fromDegrees(st.lon, st.lat),
+        pixelSize: st.source === "NDBC" ? 5 : 4,
+        color: Cesium.Color.fromCssColorString(st.source === "NDBC" ? "#22d3ee" : "#a78bfa").withAlpha(0.9),
+        outlineColor: Cesium.Color.BLACK.withAlpha(0.6),
+        outlineWidth: 1,
+      });
+    }
+    return () => {
+      if (!v.isDestroyed()) v.scene.primitives.remove(pts);
+    };
+  }, [stations, ready]);
+
+  const loadObs = (id: string) => {
+    setObs((o) => ({ ...o, [id]: "loading" }));
+    ndbcObservationServerFn({ data: { id } })
+      .then((r) => setObs((o) => ({ ...o, [id]: r as StationObservation })))
+      .catch((e: Error) => setObs((o) => ({ ...o, [id]: { id, source: "NDBC", time: null, rows: [], error: e.message } })));
+  };
+
   // Sightings markers
   useEffect(() => {
     const v = viewerRef.current;
@@ -536,12 +552,13 @@ function EarthExplorer() {
   const nearbyStations = useMemo(
     () =>
       selected
-        ? NOAA_STATIONS.map((s) => ({ s, d: km(selected, s) }))
-            .filter((x) => x.d < 1500)
+        ? stations
+            .map((s) => ({ s, d: km(selected, s) }))
+            .filter((x) => x.d < 800)
             .sort((a, b) => a.d - b.d)
-            .slice(0, 3)
+            .slice(0, 5)
         : [],
-    [selected],
+    [selected, stations],
   );
   const nearbySightings = useMemo(
     () =>
@@ -566,7 +583,7 @@ function EarthExplorer() {
           <div>
             <h1 className="text-xl font-semibold md:text-2xl">3D Earth Explorer</h1>
             <p className="text-xs text-muted-foreground">
-              NASA GIBS imagery · GEBCO bathymetry · Open-Meteo marine model data · NOAA stations
+              NASA GIBS imagery · GEBCO bathymetry · Open-Meteo marine model data · NOAA NDBC buoys & CO-OPS stations worldwide
             </p>
           </div>
         </div>
@@ -811,17 +828,61 @@ function EarthExplorer() {
                 ) : null}
               </div>
               <div>
-                <div className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Nearby NOAA stations</div>
-                {nearbyStations.length === 0 ? (
+                <div className="mb-1 text-xs font-semibold uppercase text-muted-foreground">
+                  Nearby NOAA stations (≤800 km)
+                </div>
+                {stations.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">Loading NOAA station list…</p>
+                ) : nearbyStations.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    None within 1,500 km (AquaIntel's NOAA stations are in US waters).
+                    No NOAA buoy or tide station within 800 km. The marine values above still cover this point.
                   </p>
                 ) : (
-                  nearbyStations.map(({ s, d }) => (
-                    <div key={s.id} className="text-xs">
-                      {s.name} ({s.id}) · {Math.round(d)} km
-                    </div>
-                  ))
+                  nearbyStations.map(({ s, d }) => {
+                    const o = obs[s.id];
+                    return (
+                      <div key={`${s.source}-${s.id}`} className="mb-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span>
+                            {s.name} <span className="text-muted-foreground">({s.source} {s.id}) · {Math.round(d)} km</span>
+                          </span>
+                          {s.source === "NDBC" ? (
+                            <button className="shrink-0 text-cyan-300 underline" onClick={() => loadObs(s.id)}>
+                              {o === "loading" ? "…" : "Latest"}
+                            </button>
+                          ) : (
+                            <a
+                              className="shrink-0 text-cyan-300 underline"
+                              href={`https://tidesandcurrents.noaa.gov/stationhome.html?id=${s.id}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              NOAA page
+                            </a>
+                          )}
+                        </div>
+                        {o && o !== "loading" && (
+                          <div className="mt-1 rounded border border-border/50 p-1.5">
+                            <div className="text-[10px] text-emerald-300">
+                              In-situ observation · {o.time ? new Date(o.time).toUTCString() : "time n/a"}
+                            </div>
+                            {o.error ? (
+                              <div className="text-amber-400">{o.error}</div>
+                            ) : (
+                              o.rows
+                                .filter((r) => r.value !== "n/a")
+                                .map((r) => (
+                                  <div key={r.label} className="flex justify-between">
+                                    <span className="text-muted-foreground">{r.label}</span>
+                                    <span>{r.value}</span>
+                                  </div>
+                                ))
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
                 )}
               </div>
               <div>

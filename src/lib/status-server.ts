@@ -38,3 +38,31 @@ export const systemStatusServerFn = createServerFn({ method: "GET" }).handler(as
     checkedAt: new Date().toISOString(),
   };
 });
+
+/** Measured evaluation of the deployed fish model (from the ML service; real test-set numbers). */
+export const modelEvaluationServerFn = createServerFn({ method: "GET" }).handler(async () => {
+  try {
+    const r = await fetch(`${getMlServiceUrl()}/model-info`, { signal: AbortSignal.timeout(30000) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    const t = j?.test_evaluation ?? {};
+    const tr = j?.training ?? {};
+    return {
+      version: String(j?.model_version ?? ""),
+      architecture: String(j?.architecture ?? ""),
+      species: Number(j?.supported_species ?? 0),
+      threshold: Number(j?.confidence_threshold ?? 0),
+      testImages: Number(t.test_images ?? 0),
+      top1: Number(t.top1_accuracy_percent ?? 0),
+      top5: Number(t.top5_accuracy_percent ?? 0),
+      macroF1: Number(t.macro_f1_percent ?? 0),
+      ece: Number(t.expected_calibration_error ?? 0),
+      trainImages: Number(tr.train_images ?? 0),
+      valImages: Number(tr.val_images ?? 0),
+      epochs: Number(tr.epochs ?? 0),
+      bestVal: Number(tr.best_val_accuracy_percent ?? 0),
+    };
+  } catch {
+    return null;
+  }
+});

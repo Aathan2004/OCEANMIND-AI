@@ -5,8 +5,8 @@
  * - Phase II: records are persisted to a JSON file on the server
  *   (default: ./.data/prediction-history.json, override with HISTORY_FILE)
  *   so the Sightings Map and Analytics survive restarts.
- * - Records with `demo: true` are clearly-labelled DEMONSTRATION records,
- *   not real observations. They can be hidden with SHOW_DEMO_RECORDS=false.
+ * - AquaIntel 3.0: no demo records. Only real identifications are stored
+ *   (Cloudflare KV in production, a local JSON file in development).
  * - Location is only stored when the user explicitly allowed the browser
  *   to share it for that identification.
  */
@@ -30,100 +30,6 @@ export interface PredictionHistoryRecord {
   demo?: boolean;
 }
 
-// Clearly labelled demonstration records (NOT real sightings).
-const DEMO_RECORDS: PredictionHistoryRecord[] = [
-  {
-    id: "demo_001",
-    user_id: "user_demo",
-    species_id: 17,
-    common_name: "Indian Mackerel",
-    scientific_name: "Rastrelliger kanagurta",
-    confidence: 94.32,
-    engine: "Demo record",
-    identified: true,
-    latitude: 8.08,
-    longitude: 77.55,
-    location_label: "Kanyakumari coast (demo)",
-    demo: true,
-    created_at: "2026-12-01T06:30:00.000Z",
-  },
-  {
-    id: "demo_002",
-    user_id: "user_demo",
-    species_id: 460,
-    common_name: "Yellowfin Tuna",
-    scientific_name: "Thunnus albacares",
-    confidence: 91.15,
-    engine: "Demo record",
-    identified: true,
-    latitude: 9.93,
-    longitude: 76.26,
-    location_label: "Kochi harbour (demo)",
-    demo: true,
-    created_at: "2026-12-02T08:10:00.000Z",
-  },
-  {
-    id: "demo_003",
-    user_id: "user_demo",
-    species_id: 409,
-    common_name: "Goldstripe Sardinella",
-    scientific_name: "Sardinella gibbosa",
-    confidence: 88.7,
-    engine: "Demo record",
-    identified: true,
-    latitude: 13.08,
-    longitude: 80.29,
-    location_label: "Chennai (Kasimedu) (demo)",
-    demo: true,
-    created_at: "2026-12-03T05:45:00.000Z",
-  },
-  {
-    id: "demo_004",
-    user_id: "user_demo",
-    species_id: 17,
-    common_name: "Indian Mackerel",
-    scientific_name: "Rastrelliger kanagurta",
-    confidence: 82.4,
-    engine: "Demo record",
-    identified: true,
-    latitude: 11.93,
-    longitude: 79.83,
-    location_label: "Puducherry (demo)",
-    demo: true,
-    created_at: "2026-12-05T07:00:00.000Z",
-  },
-  {
-    id: "demo_005",
-    user_id: "user_demo",
-    species_id: 120,
-    common_name: "Mangrove Red Snapper",
-    scientific_name: "Lutjanus argentimaculatus",
-    confidence: 76.9,
-    engine: "Demo record",
-    identified: true,
-    latitude: 9.28,
-    longitude: 79.31,
-    location_label: "Rameswaram (demo)",
-    demo: true,
-    created_at: "2026-12-06T09:20:00.000Z",
-  },
-  {
-    id: "demo_006",
-    user_id: "user_demo",
-    species_id: 0,
-    common_name: "Unidentified",
-    scientific_name: "—",
-    confidence: 31.2,
-    engine: "Demo record",
-    identified: false,
-    latitude: 8.76,
-    longitude: 78.13,
-    location_label: "Thoothukudi (demo)",
-    demo: true,
-    created_at: "2026-12-07T10:05:00.000Z",
-  },
-];
-
 let STORE: PredictionHistoryRecord[] | null = null;
 
 function isServer() {
@@ -137,7 +43,32 @@ function historyFile(): string {
   );
 }
 
+/** Cloudflare KV binding (production). Undefined in local Node dev. */
+async function kv(): Promise<{ get(k: string): Promise<string | null>; put(k: string, v: string): Promise<void> } | undefined> {
+  if (!isServer()) return undefined;
+  try {
+    const spec = "cloudflare:workers";
+    const mod = await import(/* @vite-ignore */ spec);
+    return (mod as { env?: Record<string, unknown> }).env?.["HISTORY_KV"] as never;
+  } catch {
+    return undefined;
+  }
+}
+const KV_KEY = "prediction-history";
+
 async function loadStore(): Promise<PredictionHistoryRecord[]> {
+  const store = await kv();
+  if (store) {
+    // Always read fresh from KV so every Worker instance sees the same records.
+    try {
+      const raw = await store.get(KV_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      STORE = Array.isArray(parsed) ? parsed.filter((r: PredictionHistoryRecord) => !r.demo) : [];
+    } catch {
+      STORE = STORE ?? [];
+    }
+    return STORE!;
+  }
   if (STORE) return STORE;
   STORE = [];
   if (isServer()) {
@@ -155,6 +86,15 @@ async function loadStore(): Promise<PredictionHistoryRecord[]> {
 
 async function persist() {
   if (!isServer() || !STORE) return;
+  const store = await kv();
+  if (store) {
+    try {
+      await store.put(KV_KEY, JSON.stringify(STORE.slice(0, 2000)));
+    } catch (e) {
+      console.warn("Could not write prediction history to KV:", e);
+    }
+    return;
+  }
   try {
     const fs = await import("node:fs/promises");
     const path = await import("node:path");
@@ -182,12 +122,11 @@ export async function savePredictionHistory(
 
 export async function getPredictionHistory(options?: {
   userId?: string;
+  /** Kept for API compatibility; demo records no longer exist. */
   includeDemo?: boolean;
 }): Promise<PredictionHistoryRecord[]> {
   const store = await loadStore();
-  const envDemo = typeof process !== "undefined" ? process.env?.["SHOW_DEMO_RECORDS"] : undefined;
-  const includeDemo = options?.includeDemo ?? envDemo !== "false";
-  let all = includeDemo ? [...store, ...DEMO_RECORDS] : [...store];
+  let all = store.filter((r) => !r.demo);
   if (options?.userId) all = all.filter((r) => r.user_id === options.userId);
   return all;
 }

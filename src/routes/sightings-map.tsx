@@ -25,7 +25,6 @@ function SightingsMap() {
   const [records, setRecords] = useState<PredictionHistoryRecord[] | null>(null);
   const [species, setSpecies] = useState("all");
   const [place, setPlace] = useState("");
-  const [showDemo, setShowDemo] = useState(true);
   const [selected, setSelected] = useState<PredictionHistoryRecord | null>(null);
   const [mapReady, setMapReady] = useState(false);
   const mapEl = useRef<HTMLDivElement>(null);
@@ -55,12 +54,12 @@ function SightingsMap() {
     () =>
       located.filter(
         (r) =>
-          (showDemo || !r.demo) &&
+          !r.demo &&
           (species === "all" || r.common_name === species) &&
           (!place.trim() ||
             (r.location_label ?? "").toLowerCase().includes(place.trim().toLowerCase())),
       ),
-    [located, species, place, showDemo],
+    [located, species, place],
   );
 
   // init map once
@@ -144,21 +143,9 @@ function SightingsMap() {
           placeholder="Filter by place name…"
           className="h-9 w-56"
         />
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={showDemo}
-            onChange={(e) => setShowDemo(e.target.checked)}
-            className="accent-amber-400"
-          />
-          Show demo records
-        </label>
         <span className="ml-auto flex flex-wrap items-center gap-3 text-xs">
           <span className="flex items-center gap-1">
             <span className="size-3 rounded-full bg-cyan-400" /> Real identification
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="size-3 rounded-full bg-amber-400" /> Demo record (not a real sighting)
           </span>
           <span className="flex items-center gap-1">
             <span className="size-3 rounded-full bg-slate-400" /> Rejected / unidentified
@@ -222,8 +209,7 @@ function SightingsMap() {
           <div className="mt-6 border-t border-border/60 pt-4 text-xs text-muted-foreground">
             <p>
               <b className="text-foreground">{filtered.length}</b> shown ·{" "}
-              {located.filter((r) => !r.demo).length} real located identifications ·{" "}
-              {located.filter((r) => r.demo).length} demo records
+              {located.length} real located identifications worldwide
             </p>
             <p className="mt-2 flex gap-1">
               <Info className="mt-0.5 size-3.5 shrink-0" />
