@@ -72,9 +72,9 @@ function SightingsMap() {
       if (cancelled || !mapEl.current) return;
       LRef.current = L;
       const map = L.map(mapEl.current, { center: [11, 78], zoom: 5, minZoom: 2, maxZoom: 14 });
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         subdomains: "abcd",
       }).addTo(map);
       layerRef.current = L.layerGroup().addTo(map);
