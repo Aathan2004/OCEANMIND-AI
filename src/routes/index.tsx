@@ -1,4 +1,3 @@
-import { NOAA_STATIONS } from "@/lib/noaa-api";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import {
@@ -39,7 +38,7 @@ export const Route = createFileRoute("/")({
 
 const stats = [
   { label: "Species the model can recognise", value: "215" },
-  { label: "NOAA stations monitored", value: String(NOAA_STATIONS.length) },
+  { label: "NOAA buoys & tide stations on the 3D globe", value: "Global" },
   { label: "Top-K predictions with Grad-CAM", value: "Top-5" },
   { label: "Analysis modules", value: "6" },
 ];

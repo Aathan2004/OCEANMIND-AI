@@ -373,21 +373,6 @@ function MarineAI() {
           </ul>
         </div>
 
-        {/* Saved Notes */}
-        <div className="mt-6">
-          <h3 className="text-xs uppercase tracking-wide text-muted-foreground">Saved Notes</h3>
-          <ul className="mt-3 space-y-1">
-            {["Survey plan Q3", "Sampling checklist"].map((note) => (
-              <li
-                key={note}
-                className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
-              >
-                <StickyNote className="size-3.5 shrink-0" />
-                <span className="truncate">{note}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
       </aside>
 
       {/* Main Chat Container */}
@@ -633,12 +618,6 @@ function MarineAI() {
                 className={isListening ? "animate-pulse-glow" : ""}
               >
                 {isListening ? <MicOff className="size-4" /> : <Mic className="size-4" />}
-              </Button>
-              <Button variant="ghost" size="sm" className="text-xs">
-                <FileUp className="size-3.5 mr-1" /> PDF
-              </Button>
-              <Button variant="ghost" size="sm" className="text-xs">
-                <FileUp className="size-3.5 mr-1" /> Ocean data
               </Button>
             </div>
             <Button

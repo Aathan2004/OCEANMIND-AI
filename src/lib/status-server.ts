@@ -7,7 +7,7 @@ export const systemStatusServerFn = createServerFn({ method: "GET" }).handler(as
   const url = getMlServiceUrl();
   const get = async (path: string) => {
     try {
-      const r = await fetch(`${url}${path}`, { signal: AbortSignal.timeout(5000) });
+      const r = await fetch(`${url}${path}`, { signal: AbortSignal.timeout(25000) }); // Render free tier can take ~30 s to wake
       return r.ok ? await r.json() : null;
     } catch {
       return null;

@@ -15,7 +15,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { getHistoryServerFn } from "@/lib/identify-server";
-import { NOAA_STATIONS } from "@/lib/noaa-api";
+import { globalStationsServerFn } from "@/lib/noaa-global-server";
 import type { PredictionHistoryRecord } from "@/lib/prediction-history";
 import { systemStatusServerFn } from "@/lib/status-server";
 
@@ -84,15 +84,28 @@ function Dot({ ok }: { ok: boolean }) {
 function Dashboard() {
   const [history, setHistory] = useState<PredictionHistoryRecord[] | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
+  const [statusError, setStatusError] = useState(false);
+  const [stationCount, setStationCount] = useState<number | null>(null);
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null);
 
-  useEffect(() => {
+  const load = () => {
+    setStatus(null);
+    setStatusError(false);
+    setHistory(null);
     getHistoryServerFn()
       .then((h) => setHistory(h as PredictionHistoryRecord[]))
       .catch(() => setHistory([]));
     systemStatusServerFn()
-      .then(setStatus)
-      .catch(() => setStatus(null));
-  }, []);
+      .then((st) => {
+        setStatus(st);
+        setLoadedAt(new Date());
+      })
+      .catch(() => setStatusError(true));
+    globalStationsServerFn()
+      .then((l) => setStationCount((l as unknown[]).length))
+      .catch(() => setStationCount(null));
+  };
+  useEffect(load, []);
 
   const real = useMemo(() => (history ?? []).filter((r) => !r.demo), [history]);
   const kpis = [
@@ -120,20 +133,34 @@ function Dashboard() {
       value: status?.edna.online ? status.edna.references : "—",
       icon: Dna,
     },
-    { label: "NOAA stations", value: NOAA_STATIONS.length, icon: Waves },
+    { label: "NOAA stations worldwide (NDBC + CO-OPS)", value: stationCount ?? "—", icon: Waves },
   ];
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-12 pb-24">
       <h1 className="text-3xl font-bold sm:text-4xl">Main Dashboard</h1>
-      <p className="mt-2 text-muted-foreground">
-        Live system status and counts. Every number on this page is read from the running system.
-      </p>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-muted-foreground">
+          Live system status and counts. Every number is read from the running system; identifications
+          are real records stored in Cloudflare KV.
+        </p>
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          {loadedAt && <span>Last updated {loadedAt.toLocaleTimeString()}</span>}
+          <button onClick={load} className="rounded-full border border-border/60 px-3 py-1 hover:bg-secondary">
+            Refresh
+          </button>
+        </div>
+      </div>
 
       <div className="glass mt-6 grid gap-3 rounded-2xl p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-        {!status ? (
+        {statusError ? (
+          <span className="flex items-center gap-2 text-amber-300">
+            Could not reach the status service.{" "}
+            <button onClick={load} className="underline">Retry</button>
+          </span>
+        ) : !status ? (
           <span className="flex items-center gap-2 text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" /> Checking services…
+            <Loader2 className="size-4 animate-spin" /> Checking services (the ML service may take up to 30 s to wake)…
           </span>
         ) : (
           <>
@@ -153,7 +180,7 @@ function Dashboard() {
               <Dot ok={status.openRouterServerKey} /> OpenRouter key on server{" "}
               {status.openRouterServerKey
                 ? "configured"
-                : "not set (users can add one in AI Settings)"}
+                : "not set — add OPENROUTER_API_KEY in Cloudflare Worker settings"}
             </span>
             <span className="flex items-center gap-2 text-muted-foreground">
               Confidence threshold:{" "}
@@ -168,7 +195,11 @@ function Dashboard() {
           <div key={k.label} className="glass rounded-2xl p-4">
             <k.icon className="size-4 text-ocean-cyan" />
             <p className="mt-3 font-display text-2xl font-bold tabular-nums">
-              {history === null ? "…" : k.value}
+              {history === null || (k.value === "—" && !status && !statusError) ? (
+                <span className="inline-block h-7 w-12 animate-pulse rounded bg-secondary/60" />
+              ) : (
+                k.value
+              )}
             </p>
             <p className="text-xs text-muted-foreground">{k.label}</p>
           </div>
