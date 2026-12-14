@@ -93,12 +93,13 @@ const ION_TOKEN = (import.meta.env["VITE_CESIUM_ION_TOKEN"] as string | undefine
 const HOME = { lat: 12, lon: 80, alt: 20_000_000 };
 
 const PRESETS = [
-  { id: "global", label: "Global view", lat: 12, lon: 80, alt: 20_000_000, pitch: -90 },
-  { id: "regional", label: "Regional: Indian Ocean", lat: -8, lon: 75, alt: 7_500_000, pitch: -90 },
-  { id: "coastal", label: "Coastal: Chennai", lat: 12.6, lon: 80.6, alt: 160_000, pitch: -50 },
-  { id: "underwater", label: "Underwater: Mariana Trench", lat: 10.2, lon: 142.4, alt: -2_500, pitch: -18 },
-  { id: "arctic", label: "Polar: Arctic Ocean", lat: 89.9, lon: 0, alt: 7_500_000, pitch: -90 },
-  { id: "antarctic", label: "Polar: Southern Ocean", lat: -89.9, lon: 0, alt: 8_500_000, pitch: -90 },
+  { id: "global", label: "Global view", lat: 12, lon: 80, alt: 20_000_000, pitch: -90, heading: 0 },
+  { id: "regional", label: "Regional: Indian Ocean", lat: -8, lon: 75, alt: 7_500_000, pitch: -90, heading: 0 },
+  { id: "coastal", label: "Coastal: Chennai", lat: 12.6, lon: 80.6, alt: 160_000, pitch: -50, heading: 0 },
+  { id: "seafloor", label: "Seafloor: Mariana Trench", lat: 7.0, lon: 141.0, alt: 320_000, pitch: -28, heading: 30 },
+  { id: "ridge", label: "Seafloor: Mid-Atlantic Ridge", lat: 21.0, lon: -50.0, alt: 600_000, pitch: -32, heading: 60 },
+  { id: "arctic", label: "Polar: Arctic Ocean", lat: 89.9, lon: 0, alt: 7_500_000, pitch: -90, heading: 0 },
+  { id: "antarctic", label: "Polar: Southern Ocean", lat: -89.9, lon: 0, alt: 8_500_000, pitch: -90, heading: 0 },
 ] as const;
 
 function km(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
@@ -605,28 +606,29 @@ function EarthExplorer() {
   }, [sightings, layers.sightings, ready]);
 
   // ---- 7. Camera ----
-  const flyTo = useCallback((lat: number, lon: number, alt: number, pitchDeg = -90) => {
+  const flyTo = useCallback((lat: number, lon: number, alt: number, pitchDeg = -90, headingDeg = 0) => {
     const v = viewerRef.current;
     const Cesium = CRef.current;
     if (!v || !Cesium) return;
     setRotate(false);
     v.camera.flyTo({
       destination: Cesium.Cartesian3.fromDegrees(lon, lat, alt),
-      orientation: { heading: 0, pitch: Cesium.Math.toRadians(pitchDeg), roll: 0 },
+      orientation: { heading: Cesium.Math.toRadians(headingDeg), pitch: Cesium.Math.toRadians(pitchDeg), roll: 0 },
       duration: reduceMotion.current ? 0 : 2.5,
     });
   }, []);
 
   const preset = (p: (typeof PRESETS)[number]) => {
     setPresetsOpen(false);
-    if (p.id === "underwater") {
+    const seafloor = p.id === "seafloor" || p.id === "ridge";
+    if (seafloor) {
       setMode(EARTH_MODES.find((m) => m.id === "bathymetry") ?? mode);
       setRelief(true);
-      setExaggeration(4);
+      setExaggeration(5);
       setLighting(false);
     } else if (p.id === "global") setRotate(!reduceMotion.current);
-    flyTo(p.lat, p.lon, p.alt, p.pitch);
-    if (p.id !== "underwater" && p.id !== "global") setSel({ kind: "place", place: { lat: p.lat, lon: p.lon, name: p.label.split(": ")[1] ?? p.label } });
+    flyTo(p.lat, p.lon, p.alt, p.pitch, p.heading);
+    if (!seafloor && p.id !== "global") setSel({ kind: "place", place: { lat: p.lat, lon: p.lon, name: p.label.split(": ")[1] ?? p.label } });
   };
 
   const zoom = (dir: 1 | -1) => {
@@ -685,7 +687,10 @@ function EarthExplorer() {
     if (!place || !v || !Cesium || !relief) return setDepth({ value: null, state: "off" });
     let stale = false;
     setDepth({ value: null, state: "loading" });
-    Cesium.sampleTerrainMostDetailed(v.terrainProvider, [Cesium.Cartographic.fromDegrees(place.lon, place.lat)])
+    const tp = v.terrainProvider;
+    const pos = [Cesium.Cartographic.fromDegrees(place.lon, place.lat)];
+    // Custom (keyless) terrain has no availability metadata: sample at its finest level (11)
+    (tp.availability ? Cesium.sampleTerrainMostDetailed(tp, pos) : Cesium.sampleTerrain(tp, 11, pos))
       .then((r: any[]) => !stale && setDepth({ value: Number.isFinite(r[0]?.height) ? r[0].height : null, state: "ok" }))
       .catch(() => !stale && setDepth({ value: null, state: "ok" }));
     return () => {
@@ -1009,7 +1014,7 @@ function EarthExplorer() {
                     {p.label}
                   </button>
                 ))}
-                <p className="px-3 pb-1 pt-1 text-[10px] text-muted-foreground">Underwater uses the seafloor relief from terrain tiles; water itself is not rendered.</p>
+                <p className="px-3 pb-1 pt-1 text-[10px] text-muted-foreground">Seafloor views remove the water and exaggerate depth 5×, using real heights from the terrain tiles.</p>
               </Panel>
             )}
           </div>
@@ -1059,7 +1064,7 @@ function EarthExplorer() {
       )}
 
       {/* Bottom: legend, time and readouts */}
-      <div className="pointer-events-none absolute inset-x-2 bottom-[5.25rem] z-20 flex flex-col gap-2 sm:inset-x-3 sm:bottom-3 lg:flex-row lg:items-end">
+      <div className="pointer-events-none absolute inset-x-2 bottom-[5.25rem] z-20 flex flex-col gap-2 sm:inset-x-3 sm:bottom-9 lg:flex-row lg:items-end">
         <div className="pointer-events-auto hidden max-w-sm sm:block">
           <Legend waves={layers.waves} wind={layers.wind} sst={layers.sst} depth={layers.depth || mode.id === "bathymetry"} stations={layers.buoys || layers.tides} />
         </div>
