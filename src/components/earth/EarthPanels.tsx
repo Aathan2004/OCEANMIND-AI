@@ -61,7 +61,8 @@ export function Kind({ kind }: { kind: "measured" | "model" | "forecast" | "hind
 }
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("glass-panel rounded-2xl text-sm", className)}>{children}</div>;
+  // Over the moving globe, panels need a denser background than elsewhere to stay readable
+  return <div className={cn("glass-panel rounded-2xl bg-[var(--glass-bg-strong)] text-sm", className)}>{children}</div>;
 }
 
 /* ---------- legend ---------- */

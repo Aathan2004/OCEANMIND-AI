@@ -16,7 +16,10 @@ export const TERRARIUM_CREDIT =
   "Terrain and bathymetry: AWS Terrain Tiles (Mapzen/Tilezen) from SRTM, GMTED2010, ETOPO1, GEBCO and others";
 
 const SIZE = 65; // heightmap samples per tile edge (Cesium's usual size)
-const MAX_LEVEL = 11; // deeper levels are upsampled by Cesium from level 11
+// Level 11+ tiles carry no bathymetry over most open ocean (heights read 0 m), so stop at 10:
+// deeper zooms are upsampled by Cesium from level-10 data, keeping the seafloor intact.
+export const TERRARIUM_MAX_LEVEL = 10;
+const MAX_LEVEL = TERRARIUM_MAX_LEVEL;
 
 async function decodeTile(z: number, x: number, y: number): Promise<Float32Array> {
   const r = await fetch(URL_T.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y)));
@@ -50,7 +53,7 @@ export function createTerrariumTerrain(Cesium: any): any | null {
     credit: new Cesium.Credit(TERRARIUM_CREDIT),
     callback: (x: number, y: number, level: number) => decodeTile(level, x, y),
   });
-  // Tiles beyond MAX_LEVEL are reported as unavailable so Cesium refines from level 11 data.
+  // Tiles beyond MAX_LEVEL are reported as unavailable so Cesium refines from level-10 data.
   provider.getTileDataAvailable = (_x: number, _y: number, level: number) => level <= MAX_LEVEL;
   return provider;
 }

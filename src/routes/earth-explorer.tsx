@@ -47,7 +47,7 @@ import type { GlobalStation } from "@/lib/noaa-global-server";
 import { oceanGridServerFn, type OceanGrid } from "@/lib/ocean-grid-server";
 import type { PredictionHistoryRecord } from "@/lib/prediction-history";
 import { getStationsOnce } from "@/lib/stations-client";
-import { createTerrariumTerrain, TERRARIUM_CREDIT } from "@/lib/terrain-terrarium";
+import { createTerrariumTerrain, TERRARIUM_CREDIT, TERRARIUM_MAX_LEVEL } from "@/lib/terrain-terrarium";
 import { cn } from "@/lib/utils";
 
 type SearchParams = {
@@ -90,10 +90,10 @@ type LayerKey = "buoys" | "tides" | "sst" | "waves" | "wind" | "depth" | "sighti
 type Selection = { kind: "place"; place: Place } | { kind: "station"; st: GlobalStation } | null;
 
 const ION_TOKEN = (import.meta.env["VITE_CESIUM_ION_TOKEN"] as string | undefined)?.trim() || "";
-const HOME = { lat: 12, lon: 80, alt: 20_000_000 };
+const HOME = { lat: 12, lon: 80, alt: 13_500_000 };
 
 const PRESETS = [
-  { id: "global", label: "Global view", lat: 12, lon: 80, alt: 20_000_000, pitch: -90, heading: 0 },
+  { id: "global", label: "Global view", lat: 12, lon: 80, alt: 13_500_000, pitch: -90, heading: 0 },
   { id: "regional", label: "Regional: Indian Ocean", lat: -8, lon: 75, alt: 7_500_000, pitch: -90, heading: 0 },
   { id: "coastal", label: "Coastal: Chennai", lat: 12.6, lon: 80.6, alt: 160_000, pitch: -50, heading: 0 },
   { id: "seafloor", label: "Seafloor: Mariana Trench", lat: 7.0, lon: 141.0, alt: 320_000, pitch: -28, heading: 30 },
@@ -152,6 +152,7 @@ function EarthExplorer() {
   const rotateRef = useRef(true);
   const atmoRef = useRef(true);
   const reduceMotion = useRef(false);
+  const layersRef = useRef<Record<string, boolean>>({});
 
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -193,6 +194,7 @@ function EarthExplorer() {
   const [underwater, setUnderwater] = useState(false);
 
   const setLayer = (k: LayerKey, v: boolean) => setLayers((l) => ({ ...l, [k]: v }));
+  layersRef.current = layers;
 
   useEffect(() => {
     rotateRef.current = rotate;
@@ -271,7 +273,9 @@ function EarthExplorer() {
         handler.setInputAction((e: any) => {
           const picked = scene.pick(e.position);
           const st = picked?.id?.station as GlobalStation | undefined;
-          if (st) {
+          // Hidden point collections can still be picked: ignore stations whose layer is off
+          const visible = st && (st.source === "NDBC" ? layersRef.current["buoys"] : layersRef.current["tides"]);
+          if (st && visible) {
             setSel({ kind: "station", st });
             setRotate(false);
             return;
@@ -689,8 +693,8 @@ function EarthExplorer() {
     setDepth({ value: null, state: "loading" });
     const tp = v.terrainProvider;
     const pos = [Cesium.Cartographic.fromDegrees(place.lon, place.lat)];
-    // Custom (keyless) terrain has no availability metadata: sample at its finest level (11)
-    (tp.availability ? Cesium.sampleTerrainMostDetailed(tp, pos) : Cesium.sampleTerrain(tp, 11, pos))
+    // Custom (keyless) terrain has no availability metadata: sample at its finest reliable level
+    (tp.availability ? Cesium.sampleTerrainMostDetailed(tp, pos) : Cesium.sampleTerrain(tp, TERRARIUM_MAX_LEVEL, pos))
       .then((r: any[]) => !stale && setDepth({ value: Number.isFinite(r[0]?.height) ? r[0].height : null, state: "ok" }))
       .catch(() => !stale && setDepth({ value: null, state: "ok" }));
     return () => {
@@ -1043,7 +1047,7 @@ function EarthExplorer() {
 
       {/* Layer panel: left column on desktop, bottom sheet on phones */}
       {panelOpen && (
-        <Panel className="absolute inset-x-2 bottom-[5.25rem] z-30 max-h-[58%] overflow-y-auto sm:bottom-auto sm:left-3 sm:right-auto sm:top-[5.25rem] sm:max-h-[calc(100%-11rem)] sm:w-[19rem] lg:top-[6.5rem]">
+        <Panel className="absolute inset-x-2 bottom-[5.25rem] z-30 max-h-[58%] overflow-y-auto sm:bottom-auto sm:left-3 sm:right-auto sm:top-[5.25rem] sm:max-h-[calc(100%-14.5rem)] sm:w-[19rem] lg:top-[6.5rem]">
           <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border/50 bg-[var(--glass-bg-strong)] px-4 py-2 backdrop-blur">
             <span className="flex items-center gap-2 text-sm font-medium">
               <SlidersHorizontal className="size-4" /> Layers
