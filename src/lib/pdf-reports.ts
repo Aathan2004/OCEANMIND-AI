@@ -199,7 +199,7 @@ export function buildFishReport(d: FishReportInput): jsPDF {
   p.setTextColor(...(d.identified ? NAVY : WARN));
   p.text(clean(d.identified ? d.commonName : "Not identified"), M, doc.y);
   doc.y += 6;
-  if (d.identified) {
+  if (d.identified && d.scientificName.toLowerCase() !== d.commonName.toLowerCase()) {
     p.setFont("helvetica", "italic");
     p.setFontSize(11);
     p.setTextColor(...MUTED);

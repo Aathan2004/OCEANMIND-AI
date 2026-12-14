@@ -118,7 +118,7 @@ function SightingsMap() {
       <HeroBand
         photo="turtle"
         title="Sightings"
-        lede={'Your own identifications saved with a location, kept only in this browser. A location is recorded only when you tick "Attach my location" on the Fish identification page, and it is never sent to the server.'}
+        lede={'Your own identifications saved with a location, kept only in this browser. A location is recorded only when you tick "Save my location with this result" on the Fish identification page, and it is never sent to the server.'}
       />
       <div className="mx-auto max-w-7xl px-4">
 

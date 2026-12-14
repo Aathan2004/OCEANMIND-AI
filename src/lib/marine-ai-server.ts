@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { retrieve, type KnowledgeDoc } from "@/lib/marine-knowledge";
-import { getPredictionHistory } from "@/lib/prediction-history";
 import { getServerOpenRouterKey } from "@/lib/server-env";
 
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
@@ -31,24 +30,10 @@ export type MarineChatResult =
     }
   | { success: false; error: string; sources: ChatSource[] };
 
+// Identification history is private to each visitor's browser, so the server never adds it
+// to Marine AI's context (it would otherwise expose one visitor's results to another).
 async function historyDoc(): Promise<KnowledgeDoc[]> {
-  const recent = (await getPredictionHistory({ includeDemo: false })).slice(0, 10);
-  if (recent.length === 0) return [];
-  return [
-    {
-      id: "history",
-      title: "Your recent identifications",
-      source: "AquaIntel identification history",
-      text:
-        "My recent fish identifications history last identified: " +
-        recent
-          .map(
-            (r) =>
-              `${r.common_name} (${r.scientific_name}) ${r.confidence}% via ${r.engine ?? "model"} on ${r.created_at.slice(0, 10)}`,
-          )
-          .join("; "),
-    },
-  ];
+  return [];
 }
 
 export const marineChatServerFn = createServerFn({ method: "POST" })

@@ -71,7 +71,10 @@ export async function getSpeciesProfileFromSources(nameRaw: string): Promise<Spe
       if (vern.status === "fulfilled") {
         const names = (vern.value["results"] as Array<Record<string, any>> | undefined ?? [])
           .filter((v) => v["language"] === "eng" && v["vernacularName"])
-          .map((v) => String(v["vernacularName"]).trim());
+          // some GBIF records list several names in one field ("African coris, Yellowtail coris")
+          .flatMap((v) => String(v["vernacularName"]).split(/[,;]/))
+          .map((n) => n.replace(/\s+/g, " ").trim())
+          .filter(Boolean);
         p.commonNames = [...new Map(names.map((n) => [n.toLowerCase(), n])).values()].slice(0, 6);
       } else errors.push("GBIF common names unavailable.");
       if (media.status === "fulfilled") {

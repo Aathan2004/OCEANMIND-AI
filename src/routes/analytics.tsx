@@ -150,7 +150,7 @@ function Analytics() {
       <HeroBand
         photo="ripples"
         title="Analytics"
-        lede="Computed from the stored identification history, the model's measured test-set results and NOAA observations. Each chart says where its numbers come from."
+        lede="Computed from your identification history in this browser, the model's measured test-set results and NOAA observations. Each chart says where its numbers come from."
         actions={
           <Button variant="glass" size="sm" onClick={exportCsv} disabled={rows.length === 0}>
             <Download className="size-4" /> Export CSV
