@@ -124,7 +124,7 @@ function Landing() {
           initial={reduce ? false : { opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
-          className="mx-auto grid max-w-[88rem] overflow-hidden rounded-[2rem] border lg:min-h-[calc(100svh-6rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
+          className="mx-auto grid max-w-[88rem] overflow-hidden rounded-[2rem] border xl:min-h-[calc(100svh-6rem)] xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
           style={{ borderColor: "var(--frame-border)" }}
         >
           <div
@@ -161,7 +161,7 @@ function Landing() {
           </div>
 
           <div className="relative flex min-h-[22rem] items-center justify-center p-4 sm:p-8">
-            <div className="w-full max-w-[40rem]">
+            <div className="w-full max-w-[26rem] xl:max-w-[40rem]">
               <HomeGlobe onStations={setStations} />
             </div>
             <p className="absolute bottom-5 left-6 right-6 flex items-center justify-between gap-3 text-xs">
