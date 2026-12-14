@@ -78,7 +78,7 @@ const sources = [
 function Fact({ value, label, note }: { value: string; label: string; note: string }) {
   return (
     <div className="min-w-0">
-      <p className="font-display text-[2.1rem] leading-none tabular-nums" style={{ color: "var(--hero-ink)" }}>
+      <p className="font-display text-[1.6rem] leading-none tabular-nums xl:text-[2.1rem]" style={{ color: "var(--hero-ink)" }}>
         {value}
       </p>
       <p className="mt-2 text-sm" style={{ color: "var(--hero-ink)" }}>

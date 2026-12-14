@@ -543,3 +543,10 @@ h2 {
   border: 1px solid var(--border);
   box-shadow: none;
 }
+
+/* 3D Earth: keep Cesium's required credit line above the phone tab bar */
+@media (max-width: 639px) {
+  .earth-root .cesium-widget-credits {
+    bottom: 5rem !important;
+  }
+}

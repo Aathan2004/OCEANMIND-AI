@@ -962,7 +962,7 @@ function EarthExplorer() {
     ) : null;
 
   return (
-    <div ref={root} className="relative h-[calc(100svh-4.75rem)] overflow-hidden bg-black lg:h-[100svh]">
+    <div ref={root} className="earth-root relative h-[calc(100svh-4.75rem)] overflow-hidden bg-black lg:h-[100svh]">
       {/* Globe */}
       <div ref={el} className="absolute inset-0" />
       {underwater && <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,transparent_30%,rgba(2,16,29,0.55))]" />}
