@@ -144,7 +144,7 @@ function Dashboard() {
               <span className={`size-2 rounded-full ${summary.dot}`} aria-hidden="true" />
               {summary.text}
             </a>
-            <h1 className="display-xl mt-5 max-w-[18ch] text-balance">Ocean Intelligence Command Centre</h1>
+            <h1 className="display-lg mt-5 max-w-[16ch] text-balance sm:text-[clamp(2.75rem,5vw,4.75rem)]">Ocean Intelligence Command Centre</h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed sm:text-lg" style={{ color: "var(--hero-muted)" }}>
               Live sea conditions from ocean models and NOAA buoys, fish identification from photographs, DNA barcode matching,
               and the research behind them, with the source of every number shown.
@@ -189,7 +189,7 @@ function Dashboard() {
 
           <div className="relative mx-auto w-full max-w-[22rem] sm:max-w-[28rem] lg:max-w-none">
             <HomeGlobe />
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs" style={{ color: "var(--hero-muted)" }}>
+            <div className="glass-panel mx-auto mt-2 flex w-fit flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-full px-4 py-1.5 text-xs" style={{ color: "var(--hero-ink)" }}>
               <span>Drag to turn · each point is a NOAA station</span>
               <Link to="/earth-explorer" className="inline-flex items-center gap-1 font-medium text-ocean-cyan hover:underline">
                 <Globe2 className="size-3.5" /> Open the full 3D Earth
