@@ -537,7 +537,7 @@ function MarineAI() {
             >
               <span className="flex w-full min-w-0 items-center gap-1.5 text-sm font-medium">
                 <m.icon className="size-4 shrink-0 text-[var(--ocean-cyan)]" />
-                <span className="truncate">{m.label}</span>
+                <span className="min-w-0 break-words leading-tight sm:truncate">{m.label}</span>
               </span>
               <span className="hidden text-xs text-muted-foreground sm:block">{m.blurb}</span>
             </button>
@@ -729,7 +729,7 @@ function MarineAI() {
         {/* ------------------------------------------------ composer */}
         <div className="sticky bottom-[5.25rem] z-30 mt-6 sm:bottom-4">
           <form
-            className="glass-panel rounded-[1.5rem] p-3"
+            className="rounded-[1.5rem] border border-border bg-[var(--glass-bg-strong)] p-3 shadow-lg backdrop-blur-xl supports-[backdrop-filter]:bg-[var(--glass-bg-strong)]"
             onSubmit={(e) => {
               e.preventDefault();
               void ask(input);
@@ -809,7 +809,7 @@ function MarineAI() {
               )}
             </div>
           </form>
-          <p className="mt-1.5 px-2 text-[11px] text-muted-foreground">
+          <p className="mt-1.5 rounded-lg bg-[var(--glass-bg-strong)] px-2 py-0.5 text-[11px] text-muted-foreground">
             AI answers can be wrong; check the cited sources. Attachments are read in your browser and are not saved with the conversation.
           </p>
         </div>

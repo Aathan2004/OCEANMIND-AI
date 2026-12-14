@@ -584,7 +584,8 @@ h2 {
 .marine-prose blockquote { border-left: 3px solid var(--border); padding-left: 0.9em; color: var(--muted-foreground); }
 .marine-prose .table-wrap { overflow-x: auto; max-width: 100%; }
 .marine-prose table { border-collapse: collapse; font-size: 0.85rem; min-width: 100%; }
-.marine-prose th, .marine-prose td { border-bottom: 1px solid var(--border); padding: 0.45em 0.7em; text-align: left; vertical-align: top; }
+.marine-prose th, .marine-prose td { border-bottom: 1px solid var(--border); padding: 0.45em 0.7em; text-align: left; vertical-align: top; min-width: 7.5rem; overflow-wrap: normal; word-break: normal; }
+.marine-prose td:first-child, .marine-prose th:first-child { min-width: 3.5rem; }
 .marine-prose th { font-weight: 600; white-space: nowrap; }
 .marine-prose .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.2em 0; }
 .marine-prose hr { border-color: var(--border); }
