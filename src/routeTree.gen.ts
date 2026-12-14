@@ -22,6 +22,7 @@ import { Route as PopulationTrendsRouteImport } from './routes/population-trends
 import { Route as ResearchRouteImport } from './routes/research'
 import { Route as SightingsMapRouteImport } from './routes/sightings-map'
 import { Route as SpeciesCompareRouteImport } from './routes/species-compare'
+import { Route as ApiMarineChatRouteImport } from './routes/api/marine-chat'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +89,11 @@ const SpeciesCompareRoute = SpeciesCompareRouteImport.update({
   path: '/species-compare',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMarineChatRoute = ApiMarineChatRouteImport.update({
+  id: '/api/marine-chat',
+  path: '/api/marine-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/research': typeof ResearchRoute
   '/sightings-map': typeof SightingsMapRoute
   '/species-compare': typeof SpeciesCompareRoute
+  '/api/marine-chat': typeof ApiMarineChatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/research': typeof ResearchRoute
   '/sightings-map': typeof SightingsMapRoute
   '/species-compare': typeof SpeciesCompareRoute
+  '/api/marine-chat': typeof ApiMarineChatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/research': typeof ResearchRoute
   '/sightings-map': typeof SightingsMapRoute
   '/species-compare': typeof SpeciesCompareRoute
+  '/api/marine-chat': typeof ApiMarineChatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/research'
     | '/sightings-map'
     | '/species-compare'
+    | '/api/marine-chat'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/research'
     | '/sightings-map'
     | '/species-compare'
+    | '/api/marine-chat'
   id:
     | '__root__'
     | '/'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/research'
     | '/sightings-map'
     | '/species-compare'
+    | '/api/marine-chat'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +209,7 @@ export interface RootRouteChildren {
   ResearchRoute: typeof ResearchRoute
   SightingsMapRoute: typeof SightingsMapRoute
   SpeciesCompareRoute: typeof SpeciesCompareRoute
+  ApiMarineChatRoute: typeof ApiMarineChatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +305,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpeciesCompareRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/marine-chat': {
+      id: '/api/marine-chat'
+      path: '/api/marine-chat'
+      fullPath: '/api/marine-chat'
+      preLoaderRoute: typeof ApiMarineChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -309,6 +329,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResearchRoute: ResearchRoute,
   SightingsMapRoute: SightingsMapRoute,
   SpeciesCompareRoute: SpeciesCompareRoute,
+  ApiMarineChatRoute: ApiMarineChatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

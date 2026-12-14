@@ -565,3 +565,26 @@ h2 {
 @media (prefers-reduced-motion: reduce) {
   .indeterminate-bar::after { animation: none; width: 100%; opacity: 0.5; }
 }
+
+/* Stage F: Marine AI answer typography (readable research prose, ~72ch) */
+.marine-prose { max-width: 74ch; font-size: 0.925rem; line-height: 1.7; color: var(--foreground); overflow-wrap: anywhere; }
+.marine-prose > * + * { margin-top: 0.75em; }
+.marine-prose h1, .marine-prose h2 { font-family: var(--font-display, inherit); font-size: 1.35rem; line-height: 1.3; margin-top: 1.4em; }
+.marine-prose h3 { font-size: 1.05rem; font-weight: 600; margin-top: 1.2em; }
+.marine-prose h1:first-child, .marine-prose h2:first-child, .marine-prose h3:first-child { margin-top: 0; }
+.marine-prose ul { list-style: disc; padding-left: 1.3em; }
+.marine-prose ol { list-style: decimal; padding-left: 1.4em; }
+.marine-prose li + li { margin-top: 0.3em; }
+.marine-prose a { color: var(--ocean-cyan); text-decoration: underline; text-underline-offset: 2px; }
+.marine-prose a.cite { display: inline-block; margin: 0 1px; padding: 0 5px; border-radius: 6px; font-size: 0.72em; font-weight: 600; line-height: 1.6; vertical-align: 0.15em; text-decoration: none; background: color-mix(in oklab, var(--ocean-cyan) 16%, transparent); }
+.marine-prose a.cite:focus-visible { outline: 2px solid var(--ocean-cyan); outline-offset: 1px; }
+.marine-prose code { font-size: 0.85em; padding: 0.1em 0.35em; border-radius: 5px; background: color-mix(in oklab, var(--foreground) 8%, transparent); }
+.marine-prose pre { overflow-x: auto; padding: 0.9em 1em; border-radius: 12px; background: color-mix(in oklab, var(--foreground) 7%, transparent); font-size: 0.82rem; line-height: 1.55; }
+.marine-prose pre code { padding: 0; background: none; }
+.marine-prose blockquote { border-left: 3px solid var(--border); padding-left: 0.9em; color: var(--muted-foreground); }
+.marine-prose .table-wrap { overflow-x: auto; max-width: 100%; }
+.marine-prose table { border-collapse: collapse; font-size: 0.85rem; min-width: 100%; }
+.marine-prose th, .marine-prose td { border-bottom: 1px solid var(--border); padding: 0.45em 0.7em; text-align: left; vertical-align: top; }
+.marine-prose th { font-weight: 600; white-space: nowrap; }
+.marine-prose .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.2em 0; }
+.marine-prose hr { border-color: var(--border); }

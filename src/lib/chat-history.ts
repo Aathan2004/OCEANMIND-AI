@@ -1,136 +1,147 @@
-const CHAT_SESSIONS_KEY = "aquaintel_chat_sessions";
-const PINNED_TOPICS_KEY = "aquaintel_pinned_topics";
-const MAX_SESSIONS = 20;
+/**
+ * Marine AI conversation history — stored ONLY in this browser (localStorage).
+ * Nothing is sent to or kept on the server, so other visitors can never see it.
+ * Uploaded document text and images are never persisted: only their names.
+ */
+import type { DataCard, GlobeAction, ResearchMode, Source, Step } from "@/lib/marine-ai/types";
+
+const KEY = "aquaintel_chat_sessions"; // same key as before, so the Dashboard keeps listing chats
+const LEGACY_PINNED = "aquaintel_pinned_topics";
+const MAX_SESSIONS = 40;
+
+export type MessageStatus = "streaming" | "complete" | "stopped" | "interrupted" | "error";
+
+export interface AttachmentMeta {
+  name: string;
+  kind: "pdf" | "docx" | "text" | "image";
+  chars?: number | undefined;
+  pages?: number | undefined;
+}
 
 export interface ChatMessage {
+  id: string;
   role: "user" | "assistant";
   content: string;
-  error?: boolean;
-  timestamp?: number;
-  /** Phase II: retrieved knowledge-base sources used for this answer */
-  sources?: Array<{ ref: string; title: string; source: string; snippet: string }>;
-  mode?: "llm" | "retrieval-only" | "copilot";
-  /** AquaIntel 3.0 Copilot extras */
-  steps?: Array<{ tool: string; ok: boolean; summary: string }>;
-  cards?: Array<{ title: string; status: string; time: string | null; rows: Array<{ label: string; value: string }> }>;
-  actions?: Array<{ label: string; lat: number; lon: number; alt: number; mode?: string }>;
-  followUps?: string[];
-  model?: string;
+  createdAt: number;
+  status?: MessageStatus | undefined;
+  errorMessage?: string | undefined;
+  mode?: ResearchMode | undefined;
+  model?: string | undefined;
+  sources?: Source[] | undefined;
+  steps?: Step[] | undefined;
+  cards?: DataCard[] | undefined;
+  actions?: GlobeAction[] | undefined;
+  attachments?: AttachmentMeta[] | undefined;
+  subtopics?: string[] | undefined;
+  place?: { name: string; lat: number; lon: number } | undefined;
 }
 
 export interface ChatSession {
   id: string;
   title: string;
+  mode: ResearchMode;
   messages: ChatMessage[];
   createdAt: number;
   updatedAt: number;
 }
 
-export interface PinnedTopic {
-  id: string;
-  title: string;
-  sessionId: string | undefined;
-  createdAt: number;
+export const newId = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+function titleOf(messages: ChatMessage[]): string {
+  const q = messages.find((m) => m.role === "user")?.content.trim() ?? "";
+  if (!q) return "New conversation";
+  return q.length > 60 ? `${q.slice(0, 60)}…` : q;
 }
 
-function generateId(): string {
-  return `chat_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function migrate(raw: any): ChatSession | null {
+  if (!raw || typeof raw.id !== "string" || !Array.isArray(raw.messages)) return null;
+  const messages: ChatMessage[] = raw.messages
+    .filter((m: any) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string")
+    .map((m: any, i: number) => ({
+      ...m,
+      id: typeof m.id === "string" ? m.id : `${raw.id}_${i}`,
+      createdAt: Number(m.createdAt ?? m.timestamp ?? raw.createdAt ?? 0),
+      status: m.status ?? (m.error ? "error" : "complete"),
+      errorMessage: m.errorMessage ?? (m.error ? m.content : undefined),
+      sources: Array.isArray(m.sources)
+        ? m.sources.map((s: any) => ("kind" in s ? s : { ref: s.ref, title: s.title, org: s.source ?? "AquaIntel", kind: "knowledge-base", note: s.snippet }))
+        : undefined,
+    }));
+  return {
+    id: raw.id,
+    title: typeof raw.title === "string" && raw.title !== "New Chat" ? raw.title : titleOf(messages),
+    mode: raw.mode === "deep" || raw.mode === "globe" ? raw.mode : "quick",
+    messages,
+    createdAt: Number(raw.createdAt ?? 0),
+    updatedAt: Number(raw.updatedAt ?? raw.createdAt ?? 0),
+  };
 }
-
-function deriveChatTitle(messages: ChatMessage[]): string {
-  const firstUser = messages.find((m) => m.role === "user");
-  if (!firstUser) return "New Chat";
-  const text = firstUser.content.slice(0, 48);
-  return text.length < firstUser.content.length ? `${text}…` : text;
-}
-
-// ── Session CRUD ─────────────────────────────────────────────────────────────
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 export function getChatSessions(): ChatSession[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(CHAT_SESSIONS_KEY);
-    return raw ? (JSON.parse(raw) as ChatSession[]) : [];
+    const v = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    return (Array.isArray(v) ? v : [])
+      .map(migrate)
+      .filter((s): s is ChatSession => !!s && s.messages.length > 0)
+      .sort((a, b) => b.updatedAt - a.updatedAt);
   } catch {
     return [];
   }
 }
 
-export function saveChatSession(session: ChatSession): void {
-  if (typeof window === "undefined") return;
-  const sessions = getChatSessions().filter((s) => s.id !== session.id);
-  // Most recent first, cap at MAX_SESSIONS
-  const updated = [session, ...sessions].slice(0, MAX_SESSIONS);
-  localStorage.setItem(CHAT_SESSIONS_KEY, JSON.stringify(updated));
+function write(list: ChatSession[]) {
+  let l = list.slice(0, MAX_SESSIONS);
+  while (l.length) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(l));
+      return;
+    } catch {
+      l = l.slice(0, -1); // storage full: drop the oldest conversation
+    }
+  }
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Save or update a conversation. Does nothing for a conversation the visitor has deleted. */
+export function saveChatSession(s: ChatSession, deleted?: ReadonlySet<string>): void {
+  if (typeof window === "undefined" || deleted?.has(s.id) || !s.messages.length) return;
+  const clean: ChatSession = {
+    ...s,
+    title: titleOf(s.messages),
+    // never persist a half-written "streaming" state
+    messages: s.messages.map((m) => (m.status === "streaming" ? { ...m, status: "interrupted" as const } : m)),
+  };
+  write([clean, ...getChatSessions().filter((x) => x.id !== s.id)]);
 }
 
 export function deleteChatSession(id: string): void {
   if (typeof window === "undefined") return;
-  const sessions = getChatSessions().filter((s) => s.id !== id);
-  localStorage.setItem(CHAT_SESSIONS_KEY, JSON.stringify(sessions));
+  write(getChatSessions().filter((s) => s.id !== id));
 }
 
-export function createNewSession(): ChatSession {
-  return {
-    id: generateId(),
-    title: "New Chat",
-    messages: [],
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-  };
-}
-
-export function updateSessionMessages(session: ChatSession, messages: ChatMessage[]): ChatSession {
-  const updated: ChatSession = {
-    ...session,
-    messages,
-    title: deriveChatTitle(messages),
-    updatedAt: Date.now(),
-  };
-  saveChatSession(updated);
-  return updated;
-}
-
-// ── Pinned Topics ─────────────────────────────────────────────────────────────
-
-export function getPinnedTopics(): PinnedTopic[] {
-  if (typeof window === "undefined") return [];
+export function clearChatSessions(): void {
+  if (typeof window === "undefined") return;
   try {
-    const raw = localStorage.getItem(PINNED_TOPICS_KEY);
-    return raw ? (JSON.parse(raw) as PinnedTopic[]) : [];
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(LEGACY_PINNED);
   } catch {
-    return [];
+    /* ignore */
   }
 }
 
-export function pinTopic(title: string, sessionId?: string): PinnedTopic {
-  const topic: PinnedTopic = {
-    id: generateId(),
-    title: title.slice(0, 60),
-    sessionId,
-    createdAt: Date.now(),
-  };
-  const existing = getPinnedTopics();
-  localStorage.setItem(PINNED_TOPICS_KEY, JSON.stringify([topic, ...existing].slice(0, 10)));
-  return topic;
+export function searchSessions(list: ChatSession[], q: string): ChatSession[] {
+  const t = q.trim().toLowerCase();
+  if (!t) return list;
+  return list.filter((s) => s.title.toLowerCase().includes(t) || s.messages.some((m) => m.content.toLowerCase().includes(t)));
 }
 
-export function unpinTopic(id: string): void {
-  if (typeof window === "undefined") return;
-  const topics = getPinnedTopics().filter((t) => t.id !== id);
-  localStorage.setItem(PINNED_TOPICS_KEY, JSON.stringify(topics));
-}
-
-// ── Active Session in sessionStorage ─────────────────────────────────────────
-
-const ACTIVE_SESSION_KEY = "aquaintel_active_session_id";
-
-export function getActiveSessionId(): string | null {
-  if (typeof window === "undefined") return null;
-  return sessionStorage.getItem(ACTIVE_SESSION_KEY);
-}
-
-export function setActiveSessionId(id: string): void {
-  if (typeof window === "undefined") return;
-  sessionStorage.setItem(ACTIVE_SESSION_KEY, id);
+export function emptySession(mode: ResearchMode = "quick"): ChatSession {
+  return { id: newId("chat"), title: "New conversation", mode, messages: [], createdAt: Date.now(), updatedAt: Date.now() };
 }

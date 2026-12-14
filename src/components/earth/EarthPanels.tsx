@@ -434,7 +434,13 @@ export function PlacePanel({
 
       <Link
         to="/marine-ai"
-        search={{ q: `What are the current ocean conditions near ${place.name} (${place.lat.toFixed(2)}, ${place.lon.toFixed(2)})?` } as never}
+        search={{
+          mode: "globe",
+          lat: Number(place.lat.toFixed(4)),
+          lon: Number(place.lon.toFixed(4)),
+          place: place.name,
+          q: `What do the available observations and models show for ${place.name} right now?`,
+        } as never}
         className="flex items-center justify-center gap-1.5 rounded-xl bg-[image:var(--gradient-ocean)] px-3 py-2 text-xs font-medium text-primary-foreground"
       >
         <Bot className="size-4" /> Ask Marine AI about this place

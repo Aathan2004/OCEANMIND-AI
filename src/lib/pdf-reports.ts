@@ -24,7 +24,7 @@ export function clean(s: unknown): string {
     .replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ–—•…€]/g, "");
 }
 
-class Doc {
+export class Doc {
   pdf: jsPDF;
   y = 0;
   constructor(title: string, subtitle: string, generatedAt: Date) {
@@ -145,6 +145,17 @@ class Doc {
     p.setFontSize(8);
     p.setTextColor(...MUTED);
     p.text(clean(caption), x, y + h + 4);
+  }
+  /** One line of linked text (truncated to fit). */
+  link(label: string, url: string, size = 8.5) {
+    this.ensure(5);
+    const p = this.pdf;
+    p.setFont("helvetica", "normal");
+    p.setFontSize(size);
+    p.setTextColor(...CYAN);
+    const line = (p.splitTextToSize(clean(label), W - 2 * M) as string[])[0] ?? "";
+    p.textWithLink(line, M, this.y, { url });
+    this.y += size * 0.45 + 1;
   }
   finish(note: string) {
     const p = this.pdf;

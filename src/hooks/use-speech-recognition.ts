@@ -65,12 +65,17 @@ export function useSpeechRecognition(
     onError,
   } = options;
 
-  const SpeechRecognitionClass = getSpeechRecognition();
+  // Detect support after mounting. Reading `window` during render made the server HTML
+  // ("unsupported") differ from the browser's first render ("idle") — React error #418.
+  const [SpeechRecognitionClass, setSpeechRecognitionClass] = useState<ReturnType<typeof getSpeechRecognition>>(null);
   const isSupported = !!SpeechRecognitionClass;
 
-  const [status, setStatus] = useState<SpeechRecognitionStatus>(
-    isSupported ? "idle" : "unsupported",
-  );
+  const [status, setStatus] = useState<SpeechRecognitionStatus>("unsupported");
+  useEffect(() => {
+    const cls = getSpeechRecognition();
+    setSpeechRecognitionClass(() => cls);
+    setStatus(cls ? "idle" : "unsupported");
+  }, []);
   const [transcript, setTranscript] = useState("");
   const [interimTranscript, setInterimTranscript] = useState("");
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
