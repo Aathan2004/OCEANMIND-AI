@@ -371,7 +371,7 @@ function FishIdentification() {
         identified,
         engine: result.engine ?? "-",
         commonName: species?.common_name ?? "",
-        scientificName: species?.scientific_name ?? "",
+        scientificName: species ? sci(species.scientific_name) : "",
         confidence: species?.confidence ?? result.top_candidate?.confidence ?? null,
         rejection: rejection ? (REJECTION[rejection]?.title ?? rejection) : null,
         message: result.message ?? null,
@@ -558,8 +558,12 @@ function FishIdentification() {
 
                   {identified && species ? (
                     <>
-                      <h2 className="mt-4 font-display text-4xl leading-tight sm:text-5xl">{species.common_name}</h2>
-                      <p className="mt-1 text-lg italic text-muted-foreground">{species.scientific_name}</p>
+                      <h2 className={cn("mt-4 font-display text-4xl leading-tight sm:text-5xl", species.common_name.toLowerCase() === species.scientific_name.toLowerCase() && "italic")}>
+                        {species.common_name.toLowerCase() === species.scientific_name.toLowerCase() ? sci(species.scientific_name) : species.common_name}
+                      </h2>
+                      {species.common_name.toLowerCase() !== species.scientific_name.toLowerCase() && (
+                        <p className="mt-1 text-lg italic text-muted-foreground">{sci(species.scientific_name)}</p>
+                      )}
                       <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
                         <Stat label="Model confidence" value={`${species.confidence.toFixed(2)}%`} />
                         <Stat label="Acceptance threshold" value={ml?.threshold_percent != null ? `${ml.threshold_percent}%` : "—"} />
@@ -634,7 +638,7 @@ function FishIdentification() {
                 </aside>
               </div>
 
-              <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+              <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
                 <section className="glass-panel rounded-[1.5rem] p-6">
                   <h3 className="font-display text-2xl">Where the model looked</h3>
                   {gradcam ? (
@@ -655,7 +659,7 @@ function FishIdentification() {
 
                 {identified && species ? (
                   <div className="space-y-6">
-                    <SpeciesProfileCard scientificName={species.scientific_name} onLoaded={(p) => (profileRef.current = p)} />
+                    <SpeciesProfileCard scientificName={sci(species.scientific_name)} onLoaded={(p) => (profileRef.current = p)} />
                     {curated && (curated.habitat || curated.distribution) && (
                       <section className="glass-panel rounded-[1.5rem] p-6">
                         <h3 className="font-display text-xl">AquaIntel species notes</h3>
@@ -686,7 +690,7 @@ function FishIdentification() {
                 )}
               </div>
 
-              <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+              <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
                 <section className="glass-panel rounded-[1.5rem] p-6">
                   <h3 className="font-display text-2xl">Model details</h3>
                   <ModelFacts className="mt-4" />
@@ -727,7 +731,7 @@ function FishIdentification() {
             No identifications yet. Results you run here are saved in this browser so you can reopen them later.
           </p>
         ) : (
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {history.map((h) => (
               <li key={h.id} className="glass-panel group relative flex gap-3 rounded-2xl p-3">
                 <button onClick={() => open(h)} className="flex min-w-0 flex-1 gap-3 text-left" aria-label={`Open result from ${new Date(h.at).toLocaleString()}`}>
@@ -802,9 +806,18 @@ function Diagnostics({ result }: { result: IdentificationResult }) {
   );
 }
 
+/** Binomial convention: genus capitalised, epithet lower case (the ML labels are title-cased). */
+function sci(name: string) {
+  const [g, ...rest] = name.replace(/_/g, " ").trim().split(/\s+/);
+  return g ? [g[0]!.toUpperCase() + g.slice(1).toLowerCase(), ...rest.map((w) => w.toLowerCase())].join(" ") : name;
+}
+
 function topFiveOf(r: IdentificationResult) {
   if (r.ml?.top_predictions?.length)
-    return r.ml.top_predictions.slice(0, 5).map((t) => ({ rank: t.rank, name: t.name, scientific: t.scientific_name, confidence: t.confidence }));
+    return r.ml.top_predictions.slice(0, 5).map((t) => {
+      const s = sci(t.scientific_name || t.name);
+      return { rank: t.rank, name: t.name.toLowerCase() === s.toLowerCase() ? s : t.name, scientific: t.name.toLowerCase() === s.toLowerCase() ? "" : s, confidence: t.confidence };
+    });
   return (r.alternatives ?? []).slice(0, 5).map((a, i) => ({ rank: i + 1, name: a.name.replace(/_/g, " "), scientific: "", confidence: a.confidence }));
 }
 

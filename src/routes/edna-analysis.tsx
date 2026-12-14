@@ -487,7 +487,7 @@ function EdnaAnalysis() {
         {history.length === 0 ? (
           <p className="glass-panel mt-5 rounded-[1.5rem] p-6 text-sm text-muted-foreground">No analyses yet. Each run you do here is saved in this browser so you can reopen it.</p>
         ) : (
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {history.map((h) => (
               <li key={h.id} className="glass-panel flex items-start gap-2 rounded-2xl p-4">
                 <button className="min-w-0 flex-1 text-left" onClick={() => openRun(h)}>
