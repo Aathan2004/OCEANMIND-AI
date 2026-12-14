@@ -68,13 +68,13 @@ const LABELS: ImagerySpec = {
   format: "png",
   credit: "Reference labels © OpenStreetMap contributors / NASA GIBS",
 };
-const GEBCO: ImagerySpec = {
+export const GEBCO: ImagerySpec = {
   kind: "wms",
   layer: "GEBCO_LATEST",
   wmsUrl: "https://wms.gebco.net/mapserv",
   credit: "GEBCO Compilation Group (2024) GEBCO Grid — www.gebco.net",
 };
-const SST: ImagerySpec = {
+export const SST: ImagerySpec = {
   kind: "gibs",
   layer: "GHRSST_L4_MUR_Sea_Surface_Temperature",
   time: "daily",

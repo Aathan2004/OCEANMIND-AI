@@ -67,7 +67,7 @@ export async function listGlobalStations(): Promise<GlobalStation[]> {
 
 export interface StationObservation {
   id: string;
-  source: "NDBC";
+  source: "NDBC" | "CO-OPS";
   time: string | null;
   rows: Array<{ label: string; value: string }>;
   error?: string;
@@ -160,3 +160,48 @@ export async function fetchNdbcHistory(idRaw: string, hours = 120): Promise<{ id
 export const ndbcHistoryServerFn = createServerFn({ method: "GET" })
   .validator((input: { id: string }) => ({ id: String(input?.id ?? "").slice(0, 10) }))
   .handler(async ({ data }) => fetchNdbcHistory(data.id));
+
+/**
+ * Latest in-situ readings from a NOAA CO-OPS tide station (water level, water and air
+ * temperature, wind). Products a station does not measure are simply absent.
+ */
+export async function fetchCoopsLatest(idRaw: string): Promise<StationObservation> {
+  const id = idRaw.replace(/[^0-9A-Za-z]/g, "").slice(0, 10);
+  const base = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=${id}&date=latest&units=metric&time_zone=gmt&format=json&application=AquaIntel`;
+  const products: Array<{ p: string; label: string; unit: string; extra?: string }> = [
+    { p: "water_level", label: "Water level (MLLW)", unit: "m", extra: "&datum=MLLW" },
+    { p: "water_temperature", label: "Water temperature", unit: "°C" },
+    { p: "air_temperature", label: "Air temperature", unit: "°C" },
+    { p: "wind", label: "Wind speed", unit: "m/s" },
+  ];
+  let latest: string | null = null;
+  const rows: StationObservation["rows"] = [];
+  await Promise.all(
+    products.map(async (x, i) => {
+      try {
+        const r = await fetch(`${base}&product=${x.p}${x.extra ?? ""}`, { signal: AbortSignal.timeout(10_000) });
+        if (!r.ok) return;
+        const j = (await r.json()) as { data?: Array<{ t: string; v?: string; s?: string; d?: string }> };
+        const d = j.data?.[0];
+        if (!d) return;
+        const raw = x.p === "wind" ? d.s : d.v;
+        const v = raw !== undefined && raw !== "" ? Number(raw) : NaN;
+        if (!Number.isFinite(v)) return;
+        const t = `${d.t.replace(" ", "T")}:00Z`;
+        if (!latest || t > latest) latest = t;
+        rows[i] = { label: x.label, value: `${v} ${x.unit}` };
+        if (x.p === "wind" && d.d) rows.push({ label: "Wind direction", value: `${d.d}°` });
+      } catch {
+        /* product unavailable at this station */
+      }
+    }),
+  );
+  const clean = rows.filter(Boolean);
+  return clean.length
+    ? { id, source: "CO-OPS", time: latest, rows: clean }
+    : { id, source: "CO-OPS", time: null, rows: [], error: "This station published no recent readings for water level, temperature or wind." };
+}
+
+export const coopsLatestServerFn = createServerFn({ method: "GET" })
+  .validator((input: { id: string }) => ({ id: String(input?.id ?? "").slice(0, 10) }))
+  .handler(async ({ data }) => fetchCoopsLatest(data.id));
