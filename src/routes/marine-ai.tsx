@@ -208,7 +208,8 @@ function MarineAI() {
 
   async function addFiles(files: FileList | null) {
     if (!files?.length) return;
-    const list = Array.from(files).slice(0, Math.max(0, 3 - pending.length));
+    const used = pending.filter((p) => p.status !== "error").length; // rejected files don't use up a slot
+    const list = Array.from(files).slice(0, Math.max(0, 3 - used));
     if (files.length > list.length) toast.error("Up to 3 attachments per question.");
     for (const f of list) {
       const tmp: PreparedAttachment = { id: `${f.name}-${Date.now()}`, name: f.name, kind: "text", status: "reading" };
@@ -534,7 +535,7 @@ function MarineAI() {
                 mode === m.id ? "border-[var(--ocean-cyan)] bg-[color-mix(in_oklab,var(--ocean-cyan)_10%,transparent)]" : "border-border hover:border-[var(--ocean-cyan)]/50",
               )}
             >
-              <span className="flex items-center gap-1.5 text-sm font-medium">
+              <span className="flex w-full min-w-0 items-center gap-1.5 text-sm font-medium">
                 <m.icon className="size-4 shrink-0 text-[var(--ocean-cyan)]" />
                 <span className="truncate">{m.label}</span>
               </span>
@@ -762,7 +763,7 @@ function MarineAI() {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                disabled={busy || pending.length >= 3}
+                disabled={busy || pending.filter((p) => p.status !== "error").length >= 3}
                 className="grid size-10 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-40"
                 aria-label="Attach a PDF, Word document, text file or image"
                 title="Attach PDF, DOCX, text/CSV or image (max 3)"

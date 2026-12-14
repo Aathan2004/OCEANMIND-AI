@@ -97,25 +97,34 @@ export class Doc {
     const total = widths.reduce((a, b) => a + b, 0);
     const scale = (W - 2 * M) / total;
     const ws = widths.map((w) => w * scale);
+    const LH = 3.7; // line height (mm) at 8.5 pt
     const row = (cells: string[], bold: boolean, link: string | null = null) => {
-      this.ensure(7);
-      let x = M;
       p.setFont("helvetica", bold ? "bold" : "normal");
       p.setFontSize(8.5);
-      cells.forEach((c, i) => {
-        const txt = (p.splitTextToSize(clean(c), ws[i]! - 2) as string[])[0] ?? "";
-        if (link && i === 1 && !bold) {
-          p.setTextColor(...CYAN);
-          p.textWithLink(txt, x + 1, this.y, { url: link });
-        } else {
-          p.setTextColor(...(bold ? NAVY : INK));
-          p.text(txt, x + 1, this.y);
-        }
+      // wrap every cell instead of cutting it to one line (cells longer than 4 lines are shortened)
+      const wrapped = cells.map((c, i) => {
+        const ls = p.splitTextToSize(clean(c), ws[i]! - 2) as string[];
+        return ls.length > 4 ? [...ls.slice(0, 3), `${ls[3]!.replace(/.{0,3}$/, "")}...`] : ls;
+      });
+      const n = Math.max(1, ...wrapped.map((l) => l.length));
+      this.ensure(n * LH + 3);
+      let x = M;
+      wrapped.forEach((ls, i) => {
+        ls.forEach((txt, k) => {
+          if (link && i === 1 && !bold) {
+            p.setTextColor(...CYAN);
+            p.textWithLink(txt, x + 1, this.y + k * LH, { url: link });
+          } else {
+            p.setTextColor(...(bold ? NAVY : INK));
+            p.text(txt, x + 1, this.y + k * LH);
+          }
+        });
         x += ws[i]!;
       });
+      const bottom = this.y + (n - 1) * LH + 2;
       p.setDrawColor(...LINE);
-      p.line(M, this.y + 2, W - M, this.y + 2);
-      this.y += 6.2;
+      p.line(M, bottom, W - M, bottom);
+      this.y = bottom + 4.2;
     };
     row(head, true);
     rows.forEach((r, i) => row(r, false, links?.[i] ?? null));
@@ -145,6 +154,22 @@ export class Doc {
     p.setFontSize(8);
     p.setTextColor(...MUTED);
     p.text(clean(caption), x, y + h + 4);
+  }
+  /** Monospaced block that keeps line breaks (code, sequences). */
+  code(text: string) {
+    const p = this.pdf;
+    p.setFont("courier", "normal");
+    p.setFontSize(8);
+    p.setTextColor(...INK);
+    for (const raw of clean(text).split("\n")) {
+      for (const l of p.splitTextToSize(raw || " ", W - 2 * M - 4) as string[]) {
+        this.ensure(4);
+        p.text(l, M + 2, this.y);
+        this.y += 3.5;
+      }
+    }
+    this.y += 2;
+    p.setFont("helvetica", "normal");
   }
   /** One line of linked text (truncated to fit). */
   link(label: string, url: string, size = 8.5) {

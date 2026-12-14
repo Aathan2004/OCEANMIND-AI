@@ -51,7 +51,14 @@ function renderAnswer(doc: Doc, md: string) {
   for (let i = 0; i < lines.length; i++) {
     const raw = lines[i]!;
     const t = raw.trim();
-    if (!t || /^```/.test(t) || /^-{3,}$/.test(t)) {
+    if (/^```/.test(t)) {
+      flush();
+      const code: string[] = [];
+      for (i++; i < lines.length && !/^```/.test(lines[i]!.trim()); i++) code.push(lines[i]!);
+      doc.code(code.join("\n"));
+      continue;
+    }
+    if (!t || /^-{3,}$/.test(t)) {
       flush();
       continue;
     }
