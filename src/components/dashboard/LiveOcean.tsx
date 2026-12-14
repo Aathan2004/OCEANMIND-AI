@@ -9,6 +9,13 @@ import { ndbcObservationServerFn, type GlobalStation, type StationObservation } 
 
 type Conditions = MarineConditions & { cached?: boolean };
 
+/** Two offshore points inside dense NOAA buoy coverage, so a measured reading can sit beside the model. */
+const BUOY_COVERED: OceanLocation[] = [
+  { id: "monterey", name: "Monterey Bay, USA", kind: "bay", lat: 36.75, lon: -122.4, altitude: 250_000, description: "Central California coast, Pacific Ocean (offshore point)." },
+  { id: "hilo", name: "Hawaiʻi, USA", kind: "island", lat: 19.6, lon: -156.2, altitude: 400_000, description: "Off the Kona coast of the Island of Hawaiʻi, Pacific Ocean (offshore point)." },
+];
+export const DASHBOARD_LOCATIONS: OceanLocation[] = [...OCEAN_LOCATIONS, ...BUOY_COVERED];
+
 function km(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
   const R = 6371;
   const dLat = ((b.lat - a.lat) * Math.PI) / 180;
@@ -149,7 +156,7 @@ export function LiveOcean({
       />
 
       <div className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
-        {OCEAN_LOCATIONS.map((l) => (
+        {DASHBOARD_LOCATIONS.map((l) => (
           <button
             key={l.id}
             onClick={() => onLocation(l)}
