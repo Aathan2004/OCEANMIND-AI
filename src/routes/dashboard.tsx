@@ -13,7 +13,7 @@ import { StationMap } from "@/components/dashboard/StationMap";
 import { STATE_DOT, SystemStatus, type StatusData } from "@/components/dashboard/SystemStatus";
 import { HomeGlobe } from "@/components/visual/HomeGlobe";
 import { OceanPhoto, PhotoCredit } from "@/components/visual/OceanPhoto";
-import { getHistoryServerFn } from "@/lib/identify-server";
+import { localHistoryAsRecords } from "@/lib/local-identifications";
 import { OCEAN_LOCATIONS, type MarineConditions, type OceanLocation } from "@/lib/marine-live";
 import type { GlobalStation } from "@/lib/noaa-global-server";
 import type { PredictionHistoryRecord } from "@/lib/prediction-history";
@@ -93,9 +93,7 @@ function Dashboard() {
     systemStatusServerFn()
       .then(setPlatform)
       .catch(() => setPlatform("error"));
-    getHistoryServerFn()
-      .then((h) => setStored((h as PredictionHistoryRecord[]).filter((r) => !r.demo)))
-      .catch(() => setStored(null));
+    setStored(localHistoryAsRecords() as PredictionHistoryRecord[]);
     loadStatus();
   }, [loadStatus]);
 
@@ -241,7 +239,7 @@ function Dashboard() {
               <p className="mt-1">{p?.mlService.threshold != null ? `${Math.round(p.mlService.threshold * 100)}%` : platform === null ? "Checking…" : "—"}</p>
             </div>
             <div className="glass-panel rounded-2xl p-4">
-              <p className="text-xs text-muted-foreground">Identifications stored (all visitors, count only)</p>
+              <p className="text-xs text-muted-foreground">Your identifications (this browser)</p>
               <p className="mt-1">
                 {stored
                   ? `${stored.length} total · ${stored.filter((r) => r.identified !== false).length} accepted · ${stored.filter((r) => r.latitude !== undefined).length} with location`

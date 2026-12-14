@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { getHistoryServerFn } from "@/lib/identify-server";
+import { localHistoryAsRecords } from "@/lib/local-identifications";
 import type { PredictionHistoryRecord } from "@/lib/prediction-history";
 import { HeroBand } from "@/components/visual/Hero";
 
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/sightings-map")({
       { title: "Marine Sightings Map — AquaIntel AI" },
       {
         name: "description",
-        content: "Map of fish identifications that were saved with a location.",
+        content: "Map of your own fish identifications saved with a location, kept in your browser.",
       },
     ],
   }),
@@ -34,9 +34,8 @@ function SightingsMap() {
   const LRef = useRef<typeof import("leaflet") | null>(null);
 
   useEffect(() => {
-    getHistoryServerFn()
-      .then((r) => setRecords(r as PredictionHistoryRecord[]))
-      .catch(() => setRecords([]));
+    // Only this browser's own identifications: nothing is shared between visitors
+    setRecords(localHistoryAsRecords() as PredictionHistoryRecord[]);
   }, []);
 
   const located = useMemo(
@@ -119,7 +118,7 @@ function SightingsMap() {
       <HeroBand
         photo="turtle"
         title="Sightings"
-        lede={'Identifications saved with a location. A location is stored only when you tick "Attach my location" on the Fish identification page.'}
+        lede={'Your own identifications saved with a location, kept only in this browser. A location is recorded only when you tick "Attach my location" on the Fish identification page, and it is never sent to the server.'}
       />
       <div className="mx-auto max-w-7xl px-4">
 
@@ -211,7 +210,7 @@ function SightingsMap() {
           <div className="mt-6 border-t border-border/60 pt-4 text-xs text-muted-foreground">
             <p>
               <b className="text-foreground">{filtered.length}</b> shown ·{" "}
-              {located.length} real located identifications worldwide
+              {located.length} of your located identifications
             </p>
             <p className="mt-2 flex gap-1">
               <Info className="mt-0.5 size-3.5 shrink-0" />

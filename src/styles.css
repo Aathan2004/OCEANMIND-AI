@@ -550,3 +550,18 @@ h2 {
     bottom: 5rem !important;
   }
 }
+
+/* Stage E: indeterminate progress for model calls (real duration unknown) */
+@keyframes indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+.indeterminate-bar { position: relative; overflow: hidden; }
+.indeterminate-bar::after {
+  content: ""; position: absolute; inset: 0; width: 40%;
+  background: var(--ocean-cyan); border-radius: inherit;
+  animation: indeterminate 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .indeterminate-bar::after { animation: none; width: 100%; opacity: 0.5; }
+}

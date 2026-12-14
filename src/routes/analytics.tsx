@@ -17,7 +17,7 @@ import {
 } from "recharts";
 
 import { Button } from "@/components/ui/button";
-import { getHistoryServerFn } from "@/lib/identify-server";
+import { localHistoryAsRecords } from "@/lib/local-identifications";
 import { modelEvaluationServerFn } from "@/lib/status-server";
 import { NOAA_STATIONS, fetchNoaaOceanConditions, type NoaaOceanData } from "@/lib/noaa-api";
 import type { PredictionHistoryRecord } from "@/lib/prediction-history";
@@ -67,9 +67,8 @@ function Analytics() {
       .catch(() => setEvalData(null));
   }, []);
   useEffect(() => {
-    getHistoryServerFn()
-      .then((h) => setHistory(h as PredictionHistoryRecord[]))
-      .catch(() => setHistory([]));
+    // Identification history is private to this browser
+    setHistory(localHistoryAsRecords() as PredictionHistoryRecord[]);
   }, []);
   useEffect(() => {
     setOceanLoading(true);
@@ -211,9 +210,9 @@ function Analytics() {
 
       {empty && (
         <p className="glass mt-6 rounded-2xl p-4 text-sm text-muted-foreground">
-          No identifications stored yet. Every fish you identify is now saved permanently and appears
-          here, on the Dashboard and (with location on) on the Sightings map. Model evaluation below is
-          measured on the real 4,789-image test set.
+          You have no identifications in this browser yet. Fish you identify are kept on this device only
+          (other visitors never see them) and appear here, on the Dashboard and, if you attach a location,
+          on the Sightings map. The model evaluation below is measured on the held-out test set.
         </p>
       )}
 

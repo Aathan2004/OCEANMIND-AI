@@ -13,7 +13,7 @@ const MODULES: Array<{ to: string; title: string; body: string; action: string; 
   { to: "/population-trends", title: "Occurrence trends", body: "GBIF records per year for any species and region.", action: "Explore records", photo: "whaleShark", span: "" },
   { to: "/research", title: "Research library", body: "Search OpenAlex's open index of scholarly works.", action: "Search papers", photo: "vessel", span: "" },
   { to: "/analytics", title: "Analytics", body: "Identification history and the model's measured results.", action: "View analytics", photo: "ripples", span: "" },
-  { to: "/sightings-map", title: "Sightings", body: "Identifications saved with a location, on a map.", action: "Open the map", photo: "turtle", span: "sm:col-span-2 lg:col-span-2" },
+  { to: "/sightings-map", title: "Sightings", body: "Your own located identifications, kept in your browser.", action: "Open the map", photo: "turtle", span: "sm:col-span-2 lg:col-span-2" },
 ];
 
 export function ModuleGrid() {

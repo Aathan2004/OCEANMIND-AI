@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- untyped JSON returned by the FastAPI ML service */
 import { createServerFn } from "@tanstack/react-start";
 import { getSpeciesProfile } from "@/lib/species-db";
-import { savePredictionHistory } from "@/lib/prediction-history";
 import { getServerOpenRouterKey, getMlServiceUrl } from "@/lib/server-env";
 
 const OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions";
@@ -43,16 +42,14 @@ const VISION_MODEL = () =>
   (typeof process !== "undefined" && process.env["OPENROUTER_VISION_MODEL"]) ||
   "openai/gpt-4o-mini";
 
-async function analyzeFishWithVisionAI(
-  base64DataUrl: string,
-  clientApiKey?: string,
-): Promise<VisionOutcome> {
-  const apiKey = getServerOpenRouterKey(clientApiKey);
+async function analyzeFishWithVisionAI(base64DataUrl: string): Promise<VisionOutcome> {
+  // Administrator-configured server secret only; visitor-entered keys are no longer accepted.
+  const apiKey = getServerOpenRouterKey();
   if (!apiKey) {
     return {
       status: "not_configured",
       message:
-        "AI vision fallback is not configured. Add OPENROUTER_API_KEY=sk-or-... to the .env file in the project folder and restart `npm run dev` (or paste a key in Marine AI → AI Settings).",
+        "The AI vision fallback is not configured on this server, so only the EfficientNet-B0 model was used.",
     };
   }
 
@@ -157,11 +154,6 @@ function pctNum(v: unknown): number {
   return Number((Number.isFinite(n) ? n : 0).toFixed(2));
 }
 
-function num(v: FormDataEntryValue | null): number | undefined {
-  if (v === null || v === "") return undefined;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : undefined;
-}
 
 export const identifyFishServerFn = createServerFn({ method: "POST" })
   .validator((formData: FormData) => formData)
@@ -169,16 +161,10 @@ export const identifyFishServerFn = createServerFn({ method: "POST" })
     try {
       const mlServiceUrl = getMlServiceUrl();
       const imageFile = formData.get("image") as File | null;
-      const clientApiKey = formData.get("apiKey") as string | null;
-      // Location is only sent when the user ticked "attach my location"
-      const latitude = num(formData.get("latitude"));
-      const longitude = num(formData.get("longitude"));
-      const hasLocation =
-        latitude !== undefined &&
-        longitude !== undefined &&
-        Math.abs(latitude) <= 90 &&
-        Math.abs(longitude) <= 180;
-      const location = hasLocation ? { latitude, longitude } : {};
+      // Privacy: identifications and locations are no longer stored on the server. The browser
+      // keeps the visitor's own history (src/lib/local-identifications.ts). Any location field
+      // sent by an older client is ignored.
+      const hasLocation = false;
 
       if (!imageFile) {
         return { success: false, error: "No image file provided" };
@@ -213,7 +199,7 @@ export const identifyFishServerFn = createServerFn({ method: "POST" })
           mlData = null;
         }
       } catch {
-        mlError = `ML service is not reachable at ${mlServiceUrl}. Start it with: cd ml-py && uvicorn app.main:app --port 8000`;
+        mlError = "The fish identification model service did not respond. It may be waking up; please try again in about 30 seconds.";
       }
 
       const mlDiagnostics = mlData
@@ -242,17 +228,6 @@ export const identifyFishServerFn = createServerFn({ method: "POST" })
         const rawName = String(mlData.prediction.name).replace(/ /g, "_");
         const profile = getSpeciesProfile(rawName);
         const confPct = pctNum(mlData.prediction.confidence);
-
-        await savePredictionHistory({
-          user_id: "user_active",
-          species_id: profile.species_id,
-          common_name: profile.common_name,
-          scientific_name: profile.scientific_name,
-          confidence: confPct,
-          engine: "PyTorch EfficientNet-B0 ML",
-          identified: true,
-          ...location,
-        });
 
         return {
           success: true,
@@ -305,7 +280,7 @@ export const identifyFishServerFn = createServerFn({ method: "POST" })
 
       // 3. Vision-Language Model fallback (OpenRouter) for low-confidence images
       const base64DataUrl = `data:${imageFile.type || "image/jpeg"};base64,${Buffer.from(await imageFile.arrayBuffer()).toString("base64")}`;
-      const vision = await analyzeFishWithVisionAI(base64DataUrl, clientApiKey || undefined);
+      const vision = await analyzeFishWithVisionAI(base64DataUrl);
       const fallback = {
         status: vision.status,
         message: vision.message,
@@ -348,17 +323,6 @@ export const identifyFishServerFn = createServerFn({ method: "POST" })
           profile_source: "vlm" as const,
         };
 
-        await savePredictionHistory({
-          user_id: "user_active",
-          species_id: visionProfile.species_id,
-          common_name: visionProfile.common_name,
-          scientific_name: visionProfile.scientific_name,
-          confidence: confPct,
-          engine: "Vision-Language fallback (OpenRouter)",
-          identified: true,
-          ...location,
-        });
-
         return {
           success: true,
           identified: true,
@@ -387,17 +351,6 @@ export const identifyFishServerFn = createServerFn({ method: "POST" })
         ? String(mlData.top_candidate.name).replace(/ /g, "_")
         : "";
       const topProfile = topCandName ? getSpeciesProfile(topCandName) : null;
-
-      await savePredictionHistory({
-        user_id: "user_active",
-        species_id: 0,
-        common_name: "Unidentified",
-        scientific_name: "—",
-        confidence: topProfile ? pctNum(mlData?.top_candidate?.confidence) : 0,
-        engine: mlData ? "Rejected (low confidence)" : "ML service offline",
-        identified: false,
-        ...location,
-      });
 
       return {
         success: true,
@@ -433,7 +386,8 @@ export const identifyFishServerFn = createServerFn({ method: "POST" })
     }
   });
 
-export const getHistoryServerFn = createServerFn({ method: "GET" }).handler(async () => {
-  const { getPredictionHistory } = await import("@/lib/prediction-history");
-  return getPredictionHistory();
-});
+/**
+ * Identification history is private to each visitor's browser and is no longer stored on
+ * the server, so this returns nothing. Kept only so older clients do not break.
+ */
+export const getHistoryServerFn = createServerFn({ method: "GET" }).handler(async () => [] as never[]);

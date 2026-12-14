@@ -19,7 +19,6 @@ import {
 import { getMarineConditionsCached } from "@/lib/marine-live-server";
 import { retrieve } from "@/lib/marine-knowledge";
 import { fetchNoaaOceanConditions, NOAA_STATIONS } from "@/lib/noaa-api";
-import { getPredictionHistory } from "@/lib/prediction-history";
 import { fetchNdbcObservation, listGlobalStations } from "@/lib/noaa-global-server";
 import { getMlServiceUrl, getServerOpenRouterKey } from "@/lib/server-env";
 import { getSpeciesProfile } from "@/lib/species-db";
@@ -372,15 +371,8 @@ async function runTool(ctx: Ctx, name: string, args: Record<string, unknown>): P
         .join("\n\n");
     }
     case "get_recent_identifications": {
-      const recs = (await getPredictionHistory()).slice(0, 15);
-      const ref = addSource(ctx, { title: "AquaIntel identification history", note: "Demo records are labelled (demo)" });
-      if (!recs.length) return `[${ref}] No identifications recorded yet.`;
-      return (
-        `[${ref}] ` +
-        recs
-          .map((r) => `${r.common_name} ${r.confidence}%${r.demo ? " (demo)" : ""}${r.location_label ? ` at ${r.location_label}` : ""} on ${r.created_at.slice(0, 10)}`)
-          .join("; ")
-      );
+      // Identification history is private to each visitor's browser; the assistant cannot see it.
+      return "Identification history is stored only in each visitor's own browser for privacy, so it is not available to the assistant. The visitor can see their own identifications on the Dashboard, Analytics and Sightings pages.";
     }
     case "navigate_globe": {
       let p = resolvePoint(args);

@@ -40,7 +40,7 @@ const modules = [
   {
     icon: MapPin,
     title: "Marine Sightings Map",
-    body: "Map of real identifications saved with the user's permission to share location, filterable by species and place. Records are stored permanently in Cloudflare KV; there are no demonstration records.",
+    body: "Map of your own identifications that you chose to save with a location, filterable by species and place. They are kept only in your browser; nothing is shared with other visitors or stored on the server.",
   },
   {
     icon: BarChart3,

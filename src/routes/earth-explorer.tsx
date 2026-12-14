@@ -40,7 +40,7 @@ import {
   type EarthMode,
   type ImagerySpec,
 } from "@/lib/earth-layers";
-import { getHistoryServerFn } from "@/lib/identify-server";
+import { localHistoryAsRecords } from "@/lib/local-identifications";
 import { OCEAN_LOCATIONS, type MarineConditions } from "@/lib/marine-live";
 import { marineConditionsServerFn } from "@/lib/marine-live-server";
 import type { GlobalStation } from "@/lib/noaa-global-server";
@@ -585,9 +585,7 @@ function EarthExplorer() {
   // ---- 6. Located identifications (opt-in layer) ----
   useEffect(() => {
     if (!layers.sightings || sightings.length) return;
-    getHistoryServerFn()
-      .then((r) => setSightings((r as PredictionHistoryRecord[]).filter((x) => x.latitude != null && !x.demo)))
-      .catch(() => setSightings([]));
+    setSightings(localHistoryAsRecords().filter((x) => x.latitude != null) as PredictionHistoryRecord[]);
   }, [layers.sightings, sightings.length]);
   useEffect(() => {
     const v = viewerRef.current;
@@ -873,8 +871,8 @@ function EarthExplorer() {
             <Kind kind="derived" /> GEBCO 2024 grid shading; select a point for its depth (needs 3D relief)
           </span>
         </Toggle>
-        <Toggle on={layers.sightings} onChange={(v) => setLayer("sightings", v)} label="Located identifications">
-          <span>Fish identifications saved with a location{layers.sightings ? ` · ${sightings.length} shown` : ""}</span>
+        <Toggle on={layers.sightings} onChange={(v) => setLayer("sightings", v)} label="Your located identifications">
+          <span>Your own located identifications, from this browser only{layers.sightings ? ` · ${sightings.length} shown` : ""}</span>
         </Toggle>
         <Toggle on={false} onChange={() => undefined} label="eDNA sampling locations" disabled>
           <span>Not available: no eDNA sample in AquaIntel has a recorded location, so none are plotted.</span>
