@@ -308,7 +308,8 @@ function EarthExplorer() {
           }
           if (Date.now() - lastAltReport > 250) {
             lastAltReport = Date.now();
-            setCamAlt(Math.round(h));
+            // Only update React when the height changed noticeably (avoids re-rendering every frame)
+            setCamAlt((prev) => (prev == null || Math.abs(prev - h) > Math.max(50, Math.abs(prev) * 0.01) ? Math.round(h) : prev));
           }
           if (!rotateRef.current || Date.now() - lastInput < 4000 || h < 2_000_000) return;
           viewer.camera.rotate(Cesium.Cartesian3.UNIT_Z, -0.0006);
@@ -918,6 +919,9 @@ function EarthExplorer() {
           ))}
         </div>
       </div>
+      <div className="sm:hidden">
+        <Legend waves={layers.waves} wind={layers.wind} sst={layers.sst} depth={layers.depth || mode.id === "bathymetry"} stations={layers.buoys || layers.tides} />
+      </div>
       <p className="border-t border-border/50 pt-2 text-[10px] leading-snug text-muted-foreground">
         {credits.join(" · ")}. Search © OpenStreetMap Nominatim.
       </p>
@@ -979,8 +983,8 @@ function EarthExplorer() {
       </div>
 
       {/* Toolbar */}
-      <div className="absolute inset-x-2 top-2 z-30 flex justify-center sm:inset-x-3 sm:top-3">
-        <Panel className="flex max-w-full items-center gap-1 rounded-full p-1">
+      <div className="pointer-events-none absolute inset-x-2 top-2 z-30 flex justify-center sm:inset-x-3 sm:top-3 lg:justify-end">
+        <Panel className="pointer-events-auto flex max-w-full items-center gap-1 rounded-full p-1">
           <div className="flex min-w-0 items-center gap-1 pl-2">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
