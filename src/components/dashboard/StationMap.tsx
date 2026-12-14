@@ -131,7 +131,7 @@ export function StationMap({ stations }: { stations: GlobalStation[] | null | un
         to="/earth-explorer"
         action="Open the 3D Earth"
       />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
         <div className="glass-panel relative overflow-hidden rounded-[1.5rem] p-0">
           <div ref={host} className="station-map h-[22rem] w-full sm:h-[28rem] lg:h-[32rem]" aria-label="Map of NOAA stations" />
           {stations === undefined && (

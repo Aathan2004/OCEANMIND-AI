@@ -172,7 +172,7 @@ export function LiveOcean({
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         {/* Model */}
         <div className="glass-panel rounded-[1.5rem] p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
@@ -265,7 +265,7 @@ export function LiveOcean({
         <div className="glass-panel flex flex-col rounded-[1.5rem] p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
             <Radio className="size-4 text-[color:var(--status-live)]" />
-            <h3 className="font-display text-2xl">Nearest buoy</h3>
+            <h3 className="font-display text-2xl">Nearest NOAA station</h3>
             <KindBadge kind="measured" />
           </div>
           {stations === undefined || buoy === null ? (
@@ -274,7 +274,7 @@ export function LiveOcean({
               {Array.from({ length: 5 }, (_, i) => (
                 <Skeleton key={i} className="h-6 w-full" />
               ))}
-              <p className="text-xs text-muted-foreground">Looking for a NOAA buoy within 1,000 km with a reading from the last 24 hours…</p>
+              <p className="text-xs text-muted-foreground">Looking for a NOAA station within 1,000 km with a reading from the last 24 hours…</p>
             </div>
           ) : stations === null ? (
             <p className="mt-5 text-sm text-muted-foreground">The NOAA station list could not be loaded, so no buoy can be matched right now.</p>

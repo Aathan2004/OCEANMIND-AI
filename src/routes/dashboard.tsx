@@ -124,16 +124,19 @@ function Dashboard() {
           <OceanPhoto photo="foam" priority />
           <div className="photo-tint" />
           <div className="absolute inset-0" style={{ background: "var(--hero-scrim)" }} />
+          {/* Phones and tablets: the text spans the full photo width, so darken (or lighten) all of it */}
+          <div className="absolute inset-0 lg:hidden" style={{ background: "color-mix(in oklab, var(--background) 55%, transparent)" }} />
           <div className="absolute inset-x-0 bottom-0 h-48" style={{ background: "linear-gradient(180deg, transparent, var(--background))" }} />
           <div className="caustics" />
         </div>
         <PhotoCredit photo="foam" className="absolute right-4 top-3 z-10 hidden sm:block" />
 
-        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 pb-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-16 lg:pt-16">
+        <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-8 px-4 pb-10 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pb-16 lg:pt-16">
           <motion.div
             initial={reduce ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: [0.2, 0.8, 0.2, 1] }}
+            className="min-w-0"
             style={{ color: "var(--hero-ink)" }}
           >
             <a
@@ -189,7 +192,7 @@ function Dashboard() {
 
           <div className="relative mx-auto w-full max-w-[22rem] sm:max-w-[28rem] lg:max-w-none">
             <HomeGlobe />
-            <div className="glass-panel mx-auto mt-2 flex w-fit flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-full px-4 py-1.5 text-xs" style={{ color: "var(--hero-ink)" }}>
+            <div className="glass-panel mx-auto mt-2 flex w-fit max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-full px-4 py-1.5 text-xs" style={{ color: "var(--hero-ink)" }}>
               <span>Drag to turn · each point is a NOAA station</span>
               <Link to="/earth-explorer" className="inline-flex items-center gap-1 font-medium text-ocean-cyan hover:underline">
                 <Globe2 className="size-3.5" /> Open the full 3D Earth

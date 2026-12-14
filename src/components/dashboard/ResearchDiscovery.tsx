@@ -70,7 +70,7 @@ export function ResearchDiscovery({ onOpenAlex }: { onOpenAlex?: (s: OpenAlexSta
   return (
     <section>
       <SectionHead title="Research and discovery" lede="Recent scholarly works from OpenAlex and species records from GBIF, fetched as you open the page." />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         {/* OpenAlex */}
         <div className="glass-panel rounded-[1.5rem] p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">

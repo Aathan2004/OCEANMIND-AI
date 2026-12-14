@@ -45,7 +45,7 @@ export function ModelPerformance() {
         to="/fish-identification"
         action="Identify a fish"
       />
-      <div className="glass-panel grid gap-8 rounded-[1.5rem] p-6 sm:p-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="glass-panel grid grid-cols-[minmax(0,1fr)] gap-8 rounded-[1.5rem] p-6 sm:p-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="space-y-6">
           {e === undefined ? (
             Array.from({ length: 3 }, (_, i) => (
